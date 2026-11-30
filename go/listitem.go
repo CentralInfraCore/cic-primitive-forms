@@ -1,5 +1,7 @@
 package forms
 
+import "strings"
+
 // The identity of a list element (ADR 0002 "List identity", ADR 0006 "Building a path from a document").
 //
 // The identity comes only from the pinned schema: the declared key (role: key / item_key, or the key of
@@ -37,9 +39,34 @@ const (
 	CodeCaseAmbiguous = "PATH_CASE_AMBIGUOUS"
 	// CodeDuplicateIdent: two elements of one list have the same identity.
 	CodeDuplicateIdent = "PATH_DUPLICATE_IDENTITY"
+	// CodeEmptyName: a declared key field has an empty name (ADR 0006: a name is non-empty). The declaration is refused before any element is read.
+	CodeEmptyName = "PATH_EMPTY_NAME"
+	// CodeSyntax: a declared key field name holds a control character (U+0000 to U+001F, U+007F), which ADR 0006 cannot write.
+	CodeSyntax = "PATH_SYNTAX"
 	// valueKey is the member of an expanded Access wrapper that holds the value.
 	valueKey = "value"
 )
+
+// declarationCode is the code of a key declaration that cannot be written as a path name, "" when every declared key name can. All cases
+// are read, and of several problems the smaller code wins, so the answer does not depend on which element is asked about.
+func declarationCode(els *Elements) string {
+	code := ""
+	for _, c := range els.Cases {
+		for _, name := range c.Key {
+			var found string
+			switch {
+			case name == "":
+				found = CodeEmptyName
+			case strings.ContainsFunc(name, func(r rune) bool { return r <= 0x1f || r == 0x7f }):
+				found = CodeSyntax
+			}
+			if found != "" && (code == "" || found < code) {
+				code = found
+			}
+		}
+	}
+	return code
+}
 
 // through looks through an expanded Access wrapper: the node whose value is meant. ok is false for a
 // wrapper that has no value entry (not an identity).
@@ -190,6 +217,9 @@ func PathOf(doc *Node, shape Shape, a []string, at []Step) (string, error) {
 		fail := func(code string, at []seg) error {
 			return &Error{Kind: ErrContract, Violations: []Violation{{Code: code, Phase: PhasePathOf, LogicalPath: logicalPath(at)}}}
 		}
+		if code := declarationCode(cur.Elements); code != "" {
+			return "", fail(code, path)
+		}
 		c, id, code, _ := identify(rec, cur.Elements, a)
 		if code != "" {
 			return "", fail(code, path)
@@ -211,5 +241,11 @@ func PathOf(doc *Node, shape Shape, a []string, at []Step) (string, error) {
 	if len(path) == 0 {
 		return "$", nil
 	}
-	return logicalPath(path), nil
+	// logicalPath leaves out a path it cannot write (a field name that is empty or holds a control character): for the validation that means
+	// "no path", for PathOf it is a refusal, never an empty answer
+	out := logicalPath(path)
+	if out == "" {
+		return "", unsupported("the path cannot be written: a field name is empty or holds a control character")
+	}
+	return out, nil
 }

@@ -25,6 +25,33 @@ pub const CASE_NONE: &str = "PATH_CASE_NONE";
 pub const CASE_AMBIGUOUS: &str = "PATH_CASE_AMBIGUOUS";
 /// Another element of the same list has the same identity, so the path would not name one element.
 pub const DUPLICATE_IDENTITY: &str = "PATH_DUPLICATE_IDENTITY";
+/// A declared key field has an empty name (ADR 0006: a name is non-empty). The declaration is refused before any element is read.
+pub const EMPTY_NAME: &str = "PATH_EMPTY_NAME";
+/// A declared key field name holds a control character (U+0000 to U+001F, U+007F), which ADR 0006 cannot write.
+pub const NAME_SYNTAX: &str = "PATH_SYNTAX";
+
+/// The code of a key declaration that cannot be written as a path name, `None` when every declared key name can. All cases are read, and
+/// of several problems the smaller code wins, so the answer does not depend on which element is asked about.
+fn declaration_code(elements: &Elements) -> Option<&'static str> {
+    let mut code: Option<&'static str> = None;
+    for case in &elements.cases {
+        for name in &case.key {
+            let found = if name.is_empty() {
+                Some(EMPTY_NAME)
+            } else if name.chars().any(|c| c <= '\u{1f}' || c == '\u{7f}') {
+                Some(NAME_SYNTAX)
+            } else {
+                None
+            };
+            code = match (code, found) {
+                (Some(c), Some(f)) => Some(c.min(f)),
+                (None, f) => f,
+                (c, None) => c,
+            };
+        }
+    }
+    code
+}
 
 /// The value of one key component: a string or an integer (ADR 0006: no other key type has an encoding).
 /// The derived order puts strings before integers, as ADR 0007 compares them.
@@ -222,6 +249,9 @@ pub fn path_of(doc: &Node, shape: &Shape, a: &[String], at: &[Step]) -> Result<S
         if !matches!(rec.value, Value::Map(_)) {
             return Err(nothing(i, "a list element is not a record"));
         }
+        if let Some(code) = declaration_code(elements) {
+            return Err(fail(code, &path));
+        }
         let (case, id) = identify(rec, elements, a).map_err(|(code, _)| fail(code, &path))?;
         let item = Seg::Item(id);
         for (j, other) in items.iter().enumerate() {
@@ -239,5 +269,14 @@ pub fn path_of(doc: &Node, shape: &Shape, a: &[String], at: &[Step]) -> Result<S
         fields = case.fields.as_slice();
         i += 1;
     }
-    Ok(logical_path(&path).unwrap_or_else(|| "$".to_string()))
+    // `logical_path` leaves out a path it cannot write (a field name that is empty or holds a control character): for the validation that
+    // means "no path", for `path_of` it is a refusal, never the root's `$` and never an empty answer
+    match logical_path(&path) {
+        Some(p) => Ok(p),
+        None if path.is_empty() => Ok("$".to_string()),
+        None => Err(nothing(
+            at.len(),
+            "the path cannot be written: a field name is empty or holds a control character",
+        )),
+    }
 }

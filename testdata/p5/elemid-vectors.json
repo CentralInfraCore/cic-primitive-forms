@@ -1,0 +1,1260 @@
+{
+ "contract": "cic-elemid/1",
+ "note": "WP-3 draft vectors; identities are the ADR 0006 selector text; errors use the Forms ADR 0006/0007 codes plus E_NUMERIC_PROFILE of cic-poc-numeric/1; every case must also hold under every permutation of its elements",
+ "cases": [
+  {
+   "id": "P01",
+   "description": "plain string key",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env",
+     "value": "prod"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"env\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P02",
+   "description": "two elements, list order is irrelevant to each identity",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env"
+    },
+    {
+     "key": "owner"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"env\"}]",
+     "[{key=\"owner\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P03",
+   "description": "a string that looks like an integer is a string",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "100"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"100\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P04",
+   "description": "a string that looks like a boolean is a string",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "true"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"true\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P05",
+   "description": "the string <nil> is a string, not a missing key",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "<nil>"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"<nil>\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P06",
+   "description": "the empty string is a valid, quoted key",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": ""
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P07",
+   "description": "delimiters inside the value need no escape: they are inside quotes",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "a,b=c}]"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"a,b=c}]\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P08",
+   "description": "quote and backslash are JSON-escaped, exactly one writing",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "a\"b\\c"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"a\\\"b\\\\c\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P09",
+   "description": "control characters use lowercase \\u00xx or the short escapes",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "a\nb\tc\u0001"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"a\\nb\\tc\\u0001\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P10",
+   "description": "non-ASCII is literal UTF-8, no normalization",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "é"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"é\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P11",
+   "description": "U+007F and U+2028 are literal",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": " "
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\" \"}]"
+    ]
+   }
+  },
+  {
+   "id": "P12",
+   "description": "composed and decomposed forms are DIFFERENT keys (no normalization)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "é"
+    },
+    {
+     "key": "é"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"é\"}]",
+     "[{key=\"é\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P20",
+   "description": "integer key",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 100
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{vlan_id=100}]"
+    ]
+   }
+  },
+  {
+   "id": "P21",
+   "description": "zero",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 0
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{vlan_id=0}]"
+    ]
+   }
+  },
+  {
+   "id": "P22",
+   "description": "negative",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": -1
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{vlan_id=-1}]"
+    ]
+   }
+  },
+  {
+   "id": "P23",
+   "description": "the profile limit +(2^53-1)",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 9007199254740991
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{vlan_id=9007199254740991}]"
+    ]
+   }
+  },
+  {
+   "id": "P24",
+   "description": "the profile limit -(2^53-1)",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": -9007199254740991
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{vlan_id=-9007199254740991}]"
+    ]
+   }
+  },
+  {
+   "id": "P30",
+   "description": "composite key in schema order (name, zone)",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "nic-0",
+     "zone": "eu"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{name=\"nic-0\",zone=\"eu\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P31",
+   "description": "the same element under a schema that declares (zone, name)",
+   "keys": [
+    {
+     "name": "zone",
+     "type": "string"
+    },
+    {
+     "name": "name",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "nic-0",
+     "zone": "eu"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{zone=\"eu\",name=\"nic-0\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P32",
+   "description": "composite with an integer component",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "port",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "name": "a",
+     "port": 80
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{name=\"a\",port=80}]"
+    ]
+   }
+  },
+  {
+   "id": "P33",
+   "description": "document field order does not matter",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "zone": "eu",
+     "name": "nic-0",
+     "x": 1
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{name=\"nic-0\",zone=\"eu\"}]"
+    ]
+   }
+  },
+  {
+   "id": "P34",
+   "description": "non-key fields are not part of the identity",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env",
+     "value": "a"
+    },
+    {
+     "key": "owner",
+     "value": "a"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"env\"}]",
+     "[{key=\"owner\"}]"
+    ]
+   }
+  },
+  {
+   "id": "C01",
+   "description": "integer 100 and string 100 in two lists are different identities (typed)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "key": 100
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=100}]"
+    ]
+   }
+  },
+  {
+   "id": "C02",
+   "description": "string 100 identity differs from the integer one (see C01)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "100"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{key=\"100\"}]"
+    ]
+   }
+  },
+  {
+   "id": "C03",
+   "description": "composite delimiter injection: first element",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "a",
+     "zone": "b,zone=c"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{name=\"a\",zone=\"b,zone=c\"}]"
+    ]
+   }
+  },
+  {
+   "id": "C04",
+   "description": "composite delimiter injection: second element is a DIFFERENT identity",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "a,zone=b",
+     "zone": "c"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{name=\"a,zone=b\",zone=\"c\"}]"
+    ]
+   }
+  },
+  {
+   "id": "C05",
+   "description": "both injection elements in one list are two distinct elements, not a duplicate",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "a",
+     "zone": "b,zone=c"
+    },
+    {
+     "name": "a,zone=b",
+     "zone": "c"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{name=\"a\",zone=\"b,zone=c\"}]",
+     "[{name=\"a,zone=b\",zone=\"c\"}]"
+    ]
+   }
+  },
+  {
+   "id": "N01",
+   "description": "missing key field",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "value": "x"
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_MISSING"
+   }
+  },
+  {
+   "id": "N02",
+   "description": "null key (phase 5; the code is the ADR one: a null is not a string)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": null
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N03",
+   "description": "one of two composite components missing",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "a"
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_MISSING"
+   }
+  },
+  {
+   "id": "N04",
+   "description": "integer where a string key is declared",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": 100
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N05",
+   "description": "string where an integer key is declared",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": "100"
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N06",
+   "description": "boolean key value",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": true
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N07",
+   "description": "float 100.0 for an integer key (profile and type)",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 100.0
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N08",
+   "description": "float 100.5 for an integer key",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 100.5
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N09",
+   "description": "object as key value",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": {
+      "a": 1
+     }
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N10",
+   "description": "list as key value",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": [
+      "a"
+     ]
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_TYPE"
+   }
+  },
+  {
+   "id": "N11",
+   "description": "element is not an object (phase 3, structural)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    "env"
+   ],
+   "expect": {
+    "error": "UNSUPPORTED_SYNTAX"
+   }
+  },
+  {
+   "id": "N12",
+   "description": "integer beyond the PoC profile (2^53)",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 9007199254740992
+    }
+   ],
+   "expect": {
+    "error": "E_NUMERIC_PROFILE"
+   }
+  },
+  {
+   "id": "N13",
+   "description": "integer beyond int64",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 9223372036854775808
+    }
+   ],
+   "expect": {
+    "error": "E_NUMERIC_PROFILE"
+   }
+  },
+  {
+   "id": "N14",
+   "description": "a declared key type that has no encoding (boolean)",
+   "keys": [
+    {
+     "name": "flag",
+     "type": "boolean"
+    }
+   ],
+   "elements": [
+    {
+     "flag": true
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_UNSUPPORTED"
+   }
+  },
+  {
+   "id": "N15",
+   "description": "empty key NAME in the declaration (phase 2)",
+   "keys": [
+    {
+     "name": "",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "": "x"
+    }
+   ],
+   "expect": {
+    "error": "PATH_EMPTY_NAME"
+   }
+  },
+  {
+   "id": "N16",
+   "description": "control character in a key NAME (phase 2)",
+   "keys": [
+    {
+     "name": "a\u0001b",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a\u0001b": "x"
+    }
+   ],
+   "expect": {
+    "error": "PATH_SYNTAX"
+   }
+  },
+  {
+   "id": "N17",
+   "description": "DEL in a key NAME (phase 2)",
+   "keys": [
+    {
+     "name": "ab",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "ab": "x"
+    }
+   ],
+   "expect": {
+    "error": "PATH_SYNTAX"
+   }
+  },
+  {
+   "id": "N18",
+   "description": "declaration error beats an element error (phase 2 before phase 4)",
+   "keys": [
+    {
+     "name": "",
+     "type": "string"
+    },
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "x"
+    }
+   ],
+   "expect": {
+    "error": "PATH_EMPTY_NAME"
+   }
+  },
+  {
+   "id": "K01",
+   "description": "name with a dot",
+   "keys": [
+    {
+     "name": "a.b",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a.b": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{a\\.b=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K02",
+   "description": "name with =",
+   "keys": [
+    {
+     "name": "x=y",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "x=y": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{x\\=y=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K03",
+   "description": "name with a comma",
+   "keys": [
+    {
+     "name": "a,b",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a,b": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{a\\,b=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K04",
+   "description": "name with a space is literal",
+   "keys": [
+    {
+     "name": "a b",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a b": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{a b=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K05",
+   "description": "name with a backslash",
+   "keys": [
+    {
+     "name": "a\\b",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a\\b": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{a\\\\b=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K06",
+   "description": "name with braces",
+   "keys": [
+    {
+     "name": "a{b}",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a{b}": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{a\\{b\\}=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K07",
+   "description": "name with brackets",
+   "keys": [
+    {
+     "name": "a[b]",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "a[b]": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{a\\[b\\]=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "K08",
+   "description": "non-ASCII name is literal",
+   "keys": [
+    {
+     "name": "é",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "é": "v"
+    }
+   ],
+   "expect": {
+    "identities": [
+     "[{é=\"v\"}]"
+    ]
+   }
+  },
+  {
+   "id": "D01",
+   "description": "duplicate identity (same key, different values)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env",
+     "value": "a"
+    },
+    {
+     "key": "env",
+     "value": "b"
+    }
+   ],
+   "expect": {
+    "error": "PATH_DUPLICATE_IDENTITY"
+   }
+  },
+  {
+   "id": "D02",
+   "description": "duplicate identity, reversed list order: same refusal",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env",
+     "value": "b"
+    },
+    {
+     "key": "env",
+     "value": "a"
+    }
+   ],
+   "expect": {
+    "error": "PATH_DUPLICATE_IDENTITY"
+   }
+  },
+  {
+   "id": "D03",
+   "description": "duplicate identity with identical elements",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env"
+    },
+    {
+     "key": "env"
+    }
+   ],
+   "expect": {
+    "error": "PATH_DUPLICATE_IDENTITY"
+   }
+  },
+  {
+   "id": "D04",
+   "description": "duplicate composite identity",
+   "keys": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "zone",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "name": "a",
+     "zone": "b"
+    },
+    {
+     "name": "a",
+     "zone": "b",
+     "x": 1
+    }
+   ],
+   "expect": {
+    "error": "PATH_DUPLICATE_IDENTITY"
+   }
+  },
+  {
+   "id": "D05",
+   "description": "duplicate integer identity",
+   "keys": [
+    {
+     "name": "vlan_id",
+     "type": "integer"
+    }
+   ],
+   "elements": [
+    {
+     "vlan_id": 7
+    },
+    {
+     "vlan_id": 7
+    }
+   ],
+   "expect": {
+    "error": "PATH_DUPLICATE_IDENTITY"
+   }
+  },
+  {
+   "id": "D06",
+   "description": "a key error AND a duplicate: the key error is reported (fixed priority, not list position)",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "key": "env"
+    },
+    {
+     "key": "env"
+    },
+    {
+     "value": "x"
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_MISSING"
+   }
+  },
+  {
+   "id": "D07",
+   "description": "the same mixed list in another order: the same code",
+   "keys": [
+    {
+     "name": "key",
+     "type": "string"
+    }
+   ],
+   "elements": [
+    {
+     "value": "x"
+    },
+    {
+     "key": "env"
+    },
+    {
+     "key": "env"
+    }
+   ],
+   "expect": {
+    "error": "PATH_KEY_MISSING"
+   }
+  }
+ ]
+}
