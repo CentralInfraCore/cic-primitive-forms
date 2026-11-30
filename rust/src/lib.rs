@@ -24,6 +24,7 @@ pub mod listitem;
 pub mod materialize;
 pub mod node;
 pub mod normalize;
+pub mod numeric_profile;
 pub mod parse;
 pub mod patch;
 pub mod pathtext;
@@ -75,7 +76,11 @@ pub use materialize::{
 };
 pub use node::{Entry, Node, Pos, Value};
 pub use normalize::{denormalize, normalize, renormalize, NormalizationResult};
-pub use parse::{parse, parse_with, Limits};
+pub use numeric_profile::{
+    check_numeric_profile, numeric_profile_token, NUMERIC_PROFILE_CODE, NUMERIC_PROFILE_LIMIT,
+    NUMERIC_PROFILE_POC,
+};
+pub use parse::{parse, parse_poc, parse_with, Limits};
 pub use patch::{
     patch, PatchDiff, PatchEvent, PatchResult, PatchSpan, PATCH_CONFLICT, PATCH_CONTEXT_MISMATCH,
     PATCH_DUPLICATE_TARGET, PATCH_TARGET_ABSENT, PATCH_UNSUPPORTED_EVENT,

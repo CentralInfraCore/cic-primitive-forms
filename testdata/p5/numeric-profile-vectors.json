@@ -1,0 +1,375 @@
+{
+ "contract": "cic-poc-numeric/1",
+ "note": "Normative corpus of the PoC numeric profile: a number token is accepted if and only if it is written 0 or -?[1-9][0-9]* and its magnitude is at most 2^53-1 (9007199254740991). The corpus holds the ORIGINAL tokens as text; no case may be pre-converted to a float. `tokens`: one token, put in each of `wrappers` at `$T`: the answer is the same wherever the token stands. `raw`: whole raw JSON texts (number-like text inside a string is not a number). `no_panic`: malformed texts the check must survive (its answer is not part of the contract). `wrappers_yaml`: the same, for a reader of block-style YAML (the Forms library); the Engine's own tests read `wrappers`.",
+ "limit": 9007199254740991,
+ "wrappers": [
+  "$T",
+  "[$T]",
+  "{\"a\":$T}",
+  "{\"s\":\"x\",\"a\":[1,$T]}"
+ ],
+ "tokens": [
+  {
+   "id": "T01",
+   "token": "-9007199254740992",
+   "expect": "refuse",
+   "note": "one beyond the lower limit"
+  },
+  {
+   "id": "T02",
+   "token": "-9007199254740991",
+   "expect": "accept",
+   "note": "the lower limit"
+  },
+  {
+   "id": "T03",
+   "token": "-9007199254740990",
+   "expect": "accept",
+   "note": "one inside the lower limit"
+  },
+  {
+   "id": "T04",
+   "token": "-1",
+   "expect": "accept",
+   "note": ""
+  },
+  {
+   "id": "T05",
+   "token": "0",
+   "expect": "accept",
+   "note": "the one writing of zero"
+  },
+  {
+   "id": "T06",
+   "token": "1",
+   "expect": "accept",
+   "note": ""
+  },
+  {
+   "id": "T07",
+   "token": "32768",
+   "expect": "accept",
+   "note": ""
+  },
+  {
+   "id": "T08",
+   "token": "9007199254740990",
+   "expect": "accept",
+   "note": "one inside the upper limit"
+  },
+  {
+   "id": "T09",
+   "token": "9007199254740991",
+   "expect": "accept",
+   "note": "the upper limit"
+  },
+  {
+   "id": "T10",
+   "token": "9007199254740992",
+   "expect": "refuse",
+   "note": "one beyond the upper limit (2^53)"
+  },
+  {
+   "id": "T11",
+   "token": "9007199254740993",
+   "expect": "refuse",
+   "note": "two beyond"
+  },
+  {
+   "id": "T12",
+   "token": "-9007199254740993",
+   "expect": "refuse",
+   "note": "two beyond the lower limit"
+  },
+  {
+   "id": "T13",
+   "token": "9007199254741000",
+   "expect": "refuse",
+   "note": "a round number past the limit"
+  },
+  {
+   "id": "T14",
+   "token": "9223372036854775807",
+   "expect": "refuse",
+   "note": "int64 max"
+  },
+  {
+   "id": "T15",
+   "token": "9223372036854775808",
+   "expect": "refuse",
+   "note": "beyond int64"
+  },
+  {
+   "id": "T16",
+   "token": "-9223372036854775808",
+   "expect": "refuse",
+   "note": "int64 min"
+  },
+  {
+   "id": "T17",
+   "token": "18446744073709551616",
+   "expect": "refuse",
+   "note": "beyond uint64"
+  },
+  {
+   "id": "T18",
+   "token": "99999999999999999999999999999999999999999",
+   "expect": "refuse",
+   "note": "beyond i128: the parse of the magnitude fails"
+  },
+  {
+   "id": "T19",
+   "token": "1.0",
+   "expect": "refuse",
+   "note": "a decimal literal, though integral"
+  },
+  {
+   "id": "T20",
+   "token": "1e0",
+   "expect": "refuse",
+   "note": "an exponent literal, though integral"
+  },
+  {
+   "id": "T21",
+   "token": "1E2",
+   "expect": "refuse",
+   "note": "an exponent literal, upper case"
+  },
+  {
+   "id": "T22",
+   "token": "1e-2",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T23",
+   "token": "1E+2",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T24",
+   "token": "0.0",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T25",
+   "token": "-0",
+   "expect": "refuse",
+   "note": "negative zero has no canonical writing"
+  },
+  {
+   "id": "T26",
+   "token": "-0.0",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T27",
+   "token": "0e0",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T28",
+   "token": "1.5",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T29",
+   "token": "100.5",
+   "expect": "refuse",
+   "note": ""
+  },
+  {
+   "id": "T30",
+   "token": "00",
+   "expect": "refuse",
+   "note": "a leading zero"
+  },
+  {
+   "id": "T31",
+   "token": "01",
+   "expect": "refuse",
+   "note": "a leading zero"
+  },
+  {
+   "id": "T32",
+   "token": "-01",
+   "expect": "refuse",
+   "note": "a leading zero after the sign"
+  },
+  {
+   "id": "T33",
+   "token": "+1",
+   "expect": "refuse",
+   "note": "an explicit plus sign"
+  },
+  {
+   "id": "T34",
+   "token": "1.",
+   "expect": "refuse",
+   "note": "a trailing point"
+  },
+  {
+   "id": "T35",
+   "token": ".5",
+   "expect": "refuse",
+   "note": "a leading point"
+  }
+ ],
+ "raw": [
+  {
+   "id": "R01",
+   "raw": "\"1.5\"",
+   "expect": "accept",
+   "note": "a number-like text inside a string is not a number"
+  },
+  {
+   "id": "R02",
+   "raw": "[\"1e9\",5]",
+   "expect": "accept",
+   "note": "a string, then an integer"
+  },
+  {
+   "id": "R03",
+   "raw": "{\"k\":\"9007199254740993\"}",
+   "expect": "accept",
+   "note": "an out-of-profile digit run inside a string"
+  },
+  {
+   "id": "R04",
+   "raw": "\"a\\\"1.5\"",
+   "expect": "accept",
+   "note": "an escaped quote does not end the string"
+  },
+  {
+   "id": "R05",
+   "raw": "\"a\\\\\"",
+   "expect": "accept",
+   "note": "an escaped backslash before the closing quote ends the string"
+  },
+  {
+   "id": "R06",
+   "raw": "[\"x\",1.5]",
+   "expect": "refuse",
+   "note": "a refused number after a string"
+  },
+  {
+   "id": "R07",
+   "raw": "{\"a\":{\"b\":[1,2,{\"c\":9007199254740992}]}}",
+   "expect": "refuse",
+   "note": "a deep refused number"
+  },
+  {
+   "id": "R08",
+   "raw": "{\"a\":{\"b\":[1,2,{\"c\":9007199254740991}]}}",
+   "expect": "accept",
+   "note": "a deep accepted number"
+  },
+  {
+   "id": "R09",
+   "raw": "{\"a\":1,\"b\":2}",
+   "expect": "accept",
+   "note": "a member name is not a number"
+  },
+  {
+   "id": "R10",
+   "raw": "[true,false,null]",
+   "expect": "accept",
+   "note": "no numbers"
+  },
+  {
+   "id": "R11",
+   "raw": "{\"a\":9007199254740991}",
+   "expect": "accept",
+   "note": "a number as the last token before the closing brace"
+  },
+  {
+   "id": "R12",
+   "raw": "[9007199254740992]",
+   "expect": "refuse",
+   "note": "a refused number before the closing bracket"
+  },
+  {
+   "id": "R13",
+   "raw": "{\"a\":1.5,\"b\":2}",
+   "expect": "refuse",
+   "note": "a refused number, then an accepted one"
+  },
+  {
+   "id": "R14",
+   "raw": "{\"a\":2,\"b\":1.5}",
+   "expect": "refuse",
+   "note": "an accepted number, then a refused one"
+  },
+  {
+   "id": "R15",
+   "raw": "[1,-2,3]",
+   "expect": "accept",
+   "note": "several accepted numbers"
+  },
+  {
+   "id": "R16",
+   "raw": "",
+   "expect": "accept",
+   "note": "no text, no number"
+  },
+  {
+   "id": "R17",
+   "raw": "{\"a\":\"é1.5\\u0041\"}",
+   "expect": "accept",
+   "note": "a string with non-ASCII text and an escape"
+  }
+ ],
+ "no_panic": [
+  {
+   "id": "P01",
+   "raw": "\"abc",
+   "note": "an unterminated string"
+  },
+  {
+   "id": "P02",
+   "raw": "\"abc\\",
+   "note": "an unterminated string ending in a backslash"
+  },
+  {
+   "id": "P03",
+   "raw": "[1,",
+   "note": "a truncated array"
+  },
+  {
+   "id": "P04",
+   "raw": "-",
+   "note": "a lone sign"
+  },
+  {
+   "id": "P05",
+   "raw": "1e",
+   "note": "a truncated exponent"
+  },
+  {
+   "id": "P06",
+   "raw": "{\"a\":",
+   "note": "a truncated object"
+  },
+  {
+   "id": "P07",
+   "raw": "\"",
+   "note": "a lone quote"
+  },
+  {
+   "id": "P08",
+   "raw": "7",
+   "note": "a bare integer at the end of the text"
+  }
+ ],
+ "wrappers_yaml": [
+  "$T\n",
+  "n: $T\n",
+  "- $T\n",
+  "a:\n  s: x\n  l:\n    - 1\n    - $T\n"
+ ]
+}
