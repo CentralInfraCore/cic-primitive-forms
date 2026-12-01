@@ -68,13 +68,8 @@ func parseWith(text string, limits Limits, profile bool) (*Node, error) {
 	return readWith(body, bomLen, limits, profile)
 }
 
-// read is the tree of a text that prescan let through. A function of its own so a test can feed
-// it what prescan refuses and reach the checks behind it.
-func read(body string, bomLen int, limits Limits) (*Node, error) {
-	return readWith(body, bomLen, limits, false)
-}
-
-// readWith is read with the PoC numeric profile switched on or off.
+// readWith is the tree of a text that prescan let through, with the PoC numeric profile (numericprofile.go) switched on or off. A function of
+// its own so a test can feed it what prescan refuses and reach the checks behind it.
 func readWith(body string, bomLen int, limits Limits, profile bool) (*Node, error) {
 	dec := yaml.NewDecoder(strings.NewReader(body))
 	var doc yaml.Node
