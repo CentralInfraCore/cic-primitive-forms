@@ -29,13 +29,14 @@ func NumericProfileToken(t string) bool {
 		return true
 	}
 	digits := strings.TrimPrefix(t, "-")
-	if digits == "" || digits[0] < '1' || digits[0] > '9' {
+	// the first digit is 1 to 9: no leading zero (and not the empty text of "" or "-")
+	if digits == "" || digits[0] < '1' {
 		return false
 	}
-	// ParseUint in base 10 accepts digits only (no sign, no underscore, no space) and fails beyond 64 bits, so it is also the check that every
-	// character is a digit and that a long run is out of range
-	v, err := strconv.ParseUint(digits, 10, 64)
-	return err == nil && v <= NumericProfileLimit
+	// ParseUint in base 10 accepts digits only (no sign, no underscore, no space), and with 53 bits it accepts exactly the magnitudes up to 2^53-1,
+	// NumericProfileLimit: it is the check that every character is a digit and the range check in one
+	_, err := strconv.ParseUint(digits, 10, 53)
+	return err == nil
 }
 
 // looksNumeric reports whether the plain scalar s is spelled like a number the general model reads or refuses as a number: a decimal integer, a float

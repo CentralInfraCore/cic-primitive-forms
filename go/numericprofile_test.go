@@ -138,3 +138,34 @@ func TestACheckFindsARefusedNumberAfterAcceptedOnes(t *testing.T) {
 		}
 	}
 }
+
+// Text that is not a number at all is not within the profile, and an empty or sign-only text does not panic.
+func TestNumericProfileTokenRefusesWhatIsNotANumber(t *testing.T) {
+	for _, tok := range []string{"", "-", "--1", "a1", ":1", "1a", "1_000", "1 ", " 1", "-+1", "1-", "١", "0x10"} {
+		if forms.NumericProfileToken(tok) {
+			t.Errorf("NumericProfileToken(%q) accepted", tok)
+		}
+	}
+}
+
+// A hexadecimal or octal writing is refused by the profile with the profile's own code, not by the general parse.
+func TestARadixNumberIsRefusedByTheProfile(t *testing.T) {
+	for _, in := range []string{"n: 0x10\n", "n: 0o7\n", "n: 0xFF\n"} {
+		_, err := forms.ParsePoC(in)
+		var fe *forms.Error
+		if !errors.As(err, &fe) || fe.Kind != forms.ErrProfile {
+			t.Errorf("ParsePoC(%q) = %v, want %s", in, err, forms.NumericProfileCode)
+		}
+	}
+}
+
+// The refusal of a value names the number in decimal, whichever side of the range it is on.
+func TestTheRefusalOfAValueNamesTheNumber(t *testing.T) {
+	for in, want := range map[int64]string{forms.NumericProfileLimit + 1: "9007199254740992", -forms.NumericProfileLimit - 1: "-9007199254740992", 1<<62 + 5: "4611686018427387909"} {
+		err := forms.CheckNumericProfile(&forms.Node{Kind: forms.KindInt, Int: in})
+		var fe *forms.Error
+		if !errors.As(err, &fe) || !strings.Contains(fe.Detail, `"`+want+`"`) {
+			t.Errorf("%d: got %v, want the number %s named", in, err, want)
+		}
+	}
+}
