@@ -32,15 +32,8 @@ func NumericProfileToken(t string) bool {
 	if digits == "" || digits[0] < '1' || digits[0] > '9' {
 		return false
 	}
-	for i := 0; i < len(digits); i++ {
-		if digits[i] < '0' || digits[i] > '9' {
-			return false
-		}
-	}
-	// 2^53-1 has 16 digits: a longer run is out of range, and the parse below can no longer overflow
-	if len(digits) > 16 {
-		return false
-	}
+	// ParseUint in base 10 accepts digits only (no sign, no underscore, no space) and fails beyond 64 bits, so it is also the check that every
+	// character is a digit and that a long run is out of range
 	v, err := strconv.ParseUint(digits, 10, 64)
 	return err == nil && v <= NumericProfileLimit
 }

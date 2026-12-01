@@ -110,3 +110,31 @@ func TestCheckNumericProfileOnANodeTree(t *testing.T) {
 		}
 	}
 }
+
+// A refusal names where the number stands; a node without a position says nothing about one.
+func TestTheProfileRefusalNamesThePosition(t *testing.T) {
+	_, err := forms.ParsePoC("a: 1\nb: 1.5\n")
+	var fe *forms.Error
+	if !errors.As(err, &fe) || !strings.Contains(fe.Detail, "line 2, column 4") || !strings.Contains(fe.Detail, `"1.5"`) {
+		t.Errorf("got %v", err)
+	}
+	err = forms.CheckNumericProfile(&forms.Node{Kind: forms.KindInt, Int: forms.NumericProfileLimit + 1})
+	if !errors.As(err, &fe) || strings.Contains(fe.Detail, "line") {
+		t.Errorf("a node without a position: %v", err)
+	}
+	if err := forms.CheckNumericProfile(nil); err != nil {
+		t.Errorf("no node, no refusal: got %v", err)
+	}
+}
+
+// A refused number later in a sequence or a mapping is found, whatever stands before it.
+func TestACheckFindsARefusedNumberAfterAcceptedOnes(t *testing.T) {
+	ok, bad := &forms.Node{Kind: forms.KindInt, Int: 1}, &forms.Node{Kind: forms.KindInt, Int: forms.NumericProfileLimit + 1}
+	seq := &forms.Node{Kind: forms.KindSeq, Items: []*forms.Node{ok, ok, bad}}
+	mp := &forms.Node{Kind: forms.KindMap, Entries: []forms.Entry{{Key: "a", Value: ok}, {Key: "b", Value: bad}}}
+	for name, n := range map[string]*forms.Node{"sequence": seq, "mapping": mp} {
+		if err := forms.CheckNumericProfile(n); err == nil {
+			t.Errorf("%s: the refused number after accepted ones was not found", name)
+		}
+	}
+}
