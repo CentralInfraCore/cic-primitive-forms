@@ -1,6 +1,9 @@
 package forms
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -98,6 +101,48 @@ func TestAKeyedReceiptIsRefusedWhenItDoesNotBelongToTheObject(t *testing.T) {
 		e := VerifyKeyedReceipt(c.kr, good.Receipt.Materialized, root, doc, a)
 		if e == nil || e.Reason != c.reason || e.Field != c.field {
 			t.Errorf("%s: got %v, want %s (%s)", c.name, e, c.reason, c.field)
+		}
+	}
+}
+
+// The cross-language golden of the keyed receipts (testdata/p5/receipt-keyed-golden.json): the digests of the receipt document, of the evidence and of the object
+// for every accepted shared case. Go writes it (CIC_UPDATE_GOLDEN=1) and both languages check it, so the two peers make byte-identical receipts; it is a
+// parity check, not an independent derivation (the independent ones are the shared materialization cases).
+func TestKeyedReceiptsMatchTheCrossLanguageGolden(t *testing.T) {
+	f := loadKeyed(t)
+	got := map[string][3]string{}
+	for _, c := range f.Cases {
+		if c.Expect.Projection == "" {
+			continue
+		}
+		kr, _, _, _ := keyedReceiptFor(t, c.ID)
+		got[c.ID] = [3]string{kr.Receipt.Digest, kr.Evidence.Digest, kr.Receipt.Materialized.OutputDigest}
+	}
+	root := os.Getenv("CIC_FORMS_ROOT")
+	if root == "" {
+		root = ".."
+	}
+	path := filepath.Join(root, "testdata", "p5", "receipt-keyed-golden.json")
+	if os.Getenv("CIC_UPDATE_GOLDEN") != "" {
+		b, _ := json.MarshalIndent(got, "", "  ")
+		if err := os.WriteFile(path, append(b, '\n'), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var want map[string][3]string
+	if err := json.Unmarshal(b, &want); err != nil {
+		t.Fatal(err)
+	}
+	if len(want) != 7 || len(got) != 7 {
+		t.Fatalf("golden %d, computed %d, want 7", len(want), len(got))
+	}
+	for id, g := range got {
+		if want[id] != g {
+			t.Errorf("%s: got %v, golden %v", id, g, want[id])
 		}
 	}
 }

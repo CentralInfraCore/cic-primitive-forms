@@ -77,7 +77,7 @@ pub enum ReceiptError {
 }
 
 /// A [`ReceiptError::Refused`] with `reason`, about the field `field`.
-fn refused(reason: &'static str, field: &str) -> ReceiptError {
+pub(crate) fn refused(reason: &'static str, field: &str) -> ReceiptError {
     ReceiptError::Refused {
         reason,
         field: field.to_string(),
@@ -107,7 +107,7 @@ fn is_digest(s: &str) -> bool {
 }
 
 /// Refuses an empty `s` with `reason`, naming the field `name`.
-fn check_text(s: &str, reason: &'static str, name: &str) -> Result<(), ReceiptError> {
+pub(crate) fn check_text(s: &str, reason: &'static str, name: &str) -> Result<(), ReceiptError> {
     if s.is_empty() {
         return Err(refused(reason, name));
     }
@@ -115,7 +115,7 @@ fn check_text(s: &str, reason: &'static str, name: &str) -> Result<(), ReceiptEr
 }
 
 /// Refuses `s` with `reason`, naming the field `name`, unless it is a digest of the form of `is_digest`.
-fn check_digest(s: &str, reason: &'static str, name: &str) -> Result<(), ReceiptError> {
+pub(crate) fn check_digest(s: &str, reason: &'static str, name: &str) -> Result<(), ReceiptError> {
     if is_digest(s) {
         return Ok(());
     }
@@ -124,17 +124,17 @@ fn check_digest(s: &str, reason: &'static str, name: &str) -> Result<(), Receipt
 
 /// Whether the logical path of the field `name` is `$.` followed by the name unchanged, i.e. the name needs no escape and the verifier reads it as
 /// one segment.
-fn one_segment(name: &str) -> bool {
+pub(crate) fn one_segment(name: &str) -> bool {
     logical_path(&vec![Seg::Field(name.to_string())]).as_deref() == Some(&format!("$.{name}"))
 }
 
 /// An integer node without a source position.
-fn int(i: i64) -> Node {
+pub(crate) fn int(i: i64) -> Node {
     Node::new(Value::Int(i))
 }
 
 /// A mapping node with `entries` in the given order (the canonical bytes sort them).
-fn map(entries: Vec<(&str, Node)>) -> Node {
+pub(crate) fn map(entries: Vec<(&str, Node)>) -> Node {
     Node::new(Value::Map(
         entries.into_iter().map(|(k, v)| entry(k, v)).collect(),
     ))

@@ -50,7 +50,7 @@ pub const MATERIALIZE_ABSENT_AND_VALUE: &str = "authored_absent_and_value";
 
 /// A document read under the PoC numeric profile. Only [`parse_poc_document`] makes one.
 #[derive(Debug, Clone)]
-pub struct PoCDocument(Node);
+pub struct PoCDocument(pub(crate) Node);
 
 /// Reads `text` as [`parse_poc`] does and keeps the result as a [`PoCDocument`].
 ///
@@ -61,7 +61,7 @@ pub fn parse_poc_document(text: &str) -> Result<PoCDocument, Error> {
 }
 
 /// The value of the first entry named `name` of a mapping node.
-fn lookup<'a>(n: &'a Node, name: &str) -> Option<&'a Node> {
+pub(crate) fn lookup<'a>(n: &'a Node, name: &str) -> Option<&'a Node> {
     match &n.value {
         Value::Map(entries) => entries.iter().find(|e| e.key == name).map(|e| &e.value),
         _ => None,
@@ -84,7 +84,7 @@ fn elements_are_scalar(els: &crate::listitem::Elements) -> bool {
 }
 
 /// The document without the marker entry, and the names the marker declares absent (in marker order); the marker is checked against the schema fields.
-fn split_marker(
+pub(crate) fn split_marker(
     doc: &Node,
     declared: &[(String, Shape)],
 ) -> Result<(Node, Vec<String>), MaterializeError> {
@@ -300,7 +300,11 @@ fn keyed_list_value(
 }
 
 /// The ADR 0006 path of the element `id` of the list `name`, and of its field `field` when one is given.
-fn element_path(name: &str, id: &[crate::listitem::KeyComp], field: Option<&str>) -> String {
+pub(crate) fn element_path(
+    name: &str,
+    id: &[crate::listitem::KeyComp],
+    field: Option<&str>,
+) -> String {
     let mut p = vec![Seg::Field(name.to_string()), Seg::Item(id.to_vec())];
     if let Some(f) = field {
         p.push(Seg::Field(f.to_string()));
