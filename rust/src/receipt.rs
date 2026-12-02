@@ -227,7 +227,9 @@ pub fn receipt_flat_fixture(
             continue;
         }
         let path = format!("$.{}", f.key);
-        let bytes = canonical_bytes(&f.value).map_err(ReceiptError::Canonical)?;
+        // a schema default always has a value; an authored absence (materialize_keyed) has none and is never a default
+        let Some(value) = &f.value else { continue };
+        let bytes = canonical_bytes(value).map_err(ReceiptError::Canonical)?;
         defaults.push((path.clone(), canonical_digest(&bytes)));
         binding.insert(path, f.key.clone());
     }

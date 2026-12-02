@@ -104,7 +104,8 @@ fn same_object(a: &Materialized, b: &Materialized) -> bool {
             x.key == y.key
                 && x.capability == y.capability
                 && x.provenance == y.provenance
-                && canonical_bytes(&x.value).unwrap() == canonical_bytes(&y.value).unwrap()
+                && canonical_bytes(x.value.as_ref().unwrap()).unwrap()
+                    == canonical_bytes(y.value.as_ref().unwrap()).unwrap()
         })
 }
 

@@ -206,12 +206,16 @@ func textNode(s string) *Node { return &Node{Kind: KindStr, Str: s} }
 func projectionNode(fields []MaterializedField) *Node {
 	items := make([]*Node, 0, len(fields))
 	for _, f := range fields {
-		items = append(items, &Node{Kind: KindMap, Entries: []Entry{
+		entries := []Entry{
 			{Key: "key", Value: textNode(f.Key)},
 			{Key: "capability", Value: textNode(f.Capability)},
 			{Key: "provenance", Value: textNode(f.Provenance)},
-			{Key: "value", Value: f.Value},
-		}})
+		}
+		// a nil Value is an authored absence (MaterializeKeyed): the engine's projection has no value member for it
+		if f.Value != nil {
+			entries = append(entries, Entry{Key: "value", Value: f.Value})
+		}
+		items = append(items, &Node{Kind: KindMap, Entries: entries})
 	}
 	return &Node{Kind: KindMap, Entries: []Entry{{Key: "fields", Value: &Node{Kind: KindSeq, Items: items}}}}
 }

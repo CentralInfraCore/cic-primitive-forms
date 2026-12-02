@@ -479,14 +479,17 @@ pub fn run(data: &[u8]) -> (Ended, Option<Made>) {
             Some(v) => {
                 assert_eq!(f.provenance, "authored", "{} {data:?}", f.key);
                 assert!(
-                    f.value.same(v),
+                    f.value.as_ref().is_some_and(|x| x.same(v)),
                     "an authored value was changed {} {data:?}",
                     f.key
                 );
             }
             None => {
                 assert_eq!(f.provenance, "schema_default", "{} {data:?}", f.key);
-                let digest = canonical_digest(&canonical_bytes(&f.value).expect("canonical"));
+                let digest = canonical_digest(
+                    &canonical_bytes(f.value.as_ref().expect("a default has a value"))
+                        .expect("canonical"),
+                );
                 entries.push(format!(
                     "{{\"path\":\"$.{}\",\"rule\":\"schema-default\",\"value_digest\":\"{digest}\"}}",
                     f.key

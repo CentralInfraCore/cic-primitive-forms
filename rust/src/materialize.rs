@@ -56,12 +56,12 @@ pub const MATERIALIZE_CAPABILITY_UNKNOWN: &str = "capability_unknown";
 pub const MATERIALIZE_CAPABILITY_UNDECLARED: &str = "capability_undeclared";
 
 /// The three capabilities of the engine's enum, by their spelling in the projection.
-const CAPABILITIES: [&str; 3] = ["implemented", "not_implemented", "deprecated"];
+pub(crate) const CAPABILITIES: [&str; 3] = ["implemented", "not_implemented", "deprecated"];
 
 /// The provenance of an intent-side field, by its spelling in the projection (`authored`, `schema_default`).
-const PROVENANCE_AUTHORED: &str = "authored";
+pub(crate) const PROVENANCE_AUTHORED: &str = "authored";
 /// The provenance of a field that the schema default filled.
-const PROVENANCE_SCHEMA_DEFAULT: &str = "schema_default";
+pub(crate) const PROVENANCE_SCHEMA_DEFAULT: &str = "schema_default";
 
 /// Why a document was not materialized, and at which field (`""` when the refusal is not about one).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -79,7 +79,7 @@ impl fmt::Display for MaterializeError {
 impl std::error::Error for MaterializeError {}
 
 /// A refusal with `reason` at `field` (`""` when it is not about one field).
-fn refuse(reason: &'static str, field: &str) -> MaterializeError {
+pub(crate) fn refuse(reason: &'static str, field: &str) -> MaterializeError {
     MaterializeError {
         reason,
         field: field.to_string(),
@@ -94,7 +94,8 @@ pub struct MaterializedField {
     pub capability: String,
     /// `authored` or `schema_default`.
     pub provenance: &'static str,
-    pub value: Node,
+    /// `None` is an authored absence (`materialize_keyed`): the projection has no `value` member for it.
+    pub value: Option<Node>,
 }
 
 /// The candidate object of a flat document, its projection and its `output_digest`.
@@ -184,7 +185,7 @@ pub fn materialize_flat(
             key: name.clone(),
             capability: capabilities[name].clone(),
             provenance,
-            value: entry.value.clone(),
+            value: Some(entry.value.clone()),
         });
     }
     fields.sort_by(|x, y| x.key.cmp(&y.key));
@@ -215,16 +216,19 @@ pub(crate) fn entry(key: &str, value: Node) -> Entry {
 }
 
 /// `{"fields": [{key, capability, provenance, value}]}`, as the engine's `materialized_object_projection` builds it for an intent-side field.
-fn projection(fields: &[MaterializedField]) -> Node {
+pub(crate) fn projection(fields: &[MaterializedField]) -> Node {
     let items = fields
         .iter()
         .map(|f| {
-            Node::new(Value::Map(vec![
+            let mut members = vec![
                 entry("key", text(&f.key)),
                 entry("capability", text(&f.capability)),
                 entry("provenance", text(f.provenance)),
-                entry("value", f.value.clone()),
-            ]))
+            ];
+            if let Some(v) = &f.value {
+                members.push(entry("value", v.clone()));
+            }
+            Node::new(Value::Map(members))
         })
         .collect();
     Node::new(Value::Map(vec![entry(

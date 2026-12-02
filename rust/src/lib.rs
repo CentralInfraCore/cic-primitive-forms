@@ -22,6 +22,7 @@ pub mod error;
 pub mod expand;
 pub mod listitem;
 pub mod materialize;
+pub mod materialize_keyed;
 pub mod node;
 pub mod normalize;
 pub mod numeric_profile;
@@ -73,6 +74,12 @@ pub use materialize::{
     MATERIALIZE_CAPABILITY_UNKNOWN, MATERIALIZE_INVALID_DOCUMENT, MATERIALIZE_NOT_FLAT,
     MATERIALIZE_NO_DOCUMENT, MATERIALIZE_OMITTED_OPTIONAL, MATERIALIZE_SET,
     MATERIALIZE_UNSUPPORTED,
+};
+pub use materialize_keyed::{
+    materialize_keyed, parse_poc_document, PoCDocument, AUTHORED_ABSENT_MARKER,
+    MATERIALIZE_ABSENT_AND_VALUE, MATERIALIZE_ABSENT_DEFAULTED, MATERIALIZE_ABSENT_DUPLICATE,
+    MATERIALIZE_ABSENT_MANDATORY, MATERIALIZE_ABSENT_SYNTAX, MATERIALIZE_ABSENT_UNKNOWN,
+    MATERIALIZE_EMPTY_LIST, MATERIALIZE_RESERVED_NAME,
 };
 pub use node::{Entry, Node, Pos, Value};
 pub use normalize::{denormalize, normalize, renormalize, NormalizationResult};
