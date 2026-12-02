@@ -131,3 +131,43 @@ func TestMaterializeFlatKeepsRefusingAKeyedListAfterTheKeyedEntryPointExists(t *
 		t.Fatalf("got %v", err)
 	}
 }
+
+// The completeness proof: the key set is derived from the schema and the authored document, so a materializer that loses a field does not lose it from the
+// key set too. For every accepted shared case and every one of its fields: with that field removed after the build, the key set is unchanged and the check
+// refuses with incomplete_object at that key.
+func TestAFieldLostAfterTheBuildIsRefusedAndTheKeySetDoesNotMoveWithIt(t *testing.T) {
+	f := loadKeyed(t)
+	checked := 0
+	for _, c := range f.Cases {
+		if c.Expect.Projection == "" {
+			continue
+		}
+		text := []byte(f.Schemas[c.Schema])
+		compiled, err := CompileSchema(SchemaInput{Bytes: text, SHA256: SHA256Hex(text), Grammar: f.Grammar, Surface: "config_surface"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		doc, err := ParsePoCDocument(c.YAML)
+		if err != nil {
+			t.Fatal(err)
+		}
+		whole, err := materializeKeyed(doc, compiled.Root, f.AccessKeys, c.Capabilities, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", c.ID, err)
+		}
+		if !slices.Equal(whole.ExpectedKeys, c.Expect.ExpectedKeys) {
+			t.Fatalf("%s: expected keys %v, want %v", c.ID, whole.ExpectedKeys, c.Expect.ExpectedKeys)
+		}
+		for _, key := range whole.ExpectedKeys {
+			_, err := materializeKeyed(doc, compiled.Root, f.AccessKeys, c.Capabilities, func(k string) bool { return k == key })
+			me, ok := err.(*MaterializeError)
+			if !ok || me.Reason != MaterializeIncomplete || me.Field != key {
+				t.Errorf("%s: field %q removed: got %v", c.ID, key, err)
+			}
+			checked++
+		}
+	}
+	if checked != 28 {
+		t.Fatalf("checked %d removed fields, want 28", checked)
+	}
+}

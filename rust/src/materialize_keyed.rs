@@ -5,7 +5,7 @@
 //! In short: the input is a [`PoCDocument`] that only [`parse_poc_document`] makes; a keyed list is materialized element by element under the ADR 0006
 //! canonical path of each field; an optional field the document leaves out is not materialized (omission is "not declared"); an authored absence is the
 //! document-level marker `authored_absent: [name, ...]` and gives a field with the provenance `authored` and no value; the capability map is keyed by the
-//! materialized key. The order of the checks is the one in the Go comment: schema, document, marker, validation and defaults, fields, capabilities, bytes.
+//! materialized key. The key set it is complete against is derived from the schema and the authored document, not from the built fields. The order of the checks is the one in the Go comment: schema, document, marker, validation and defaults, fields, capabilities, bytes.
 
 use std::collections::BTreeMap;
 
@@ -28,6 +28,8 @@ use crate::validate::{Presence, Shape, ShapeType};
 /// The reserved top-level name of the document-level authored absence marker.
 pub const AUTHORED_ABSENT_MARKER: &str = "authored_absent";
 
+/// The built fields and the key set derived from the schema and the authored document differ; the field is the first differing key.
+pub const MATERIALIZE_INCOMPLETE: &str = "incomplete_object";
 /// A declared list the document writes as an empty sequence.
 pub const MATERIALIZE_EMPTY_LIST: &str = "empty_list";
 /// The schema declares a top-level field named like the marker.
@@ -136,6 +138,18 @@ pub fn materialize_keyed(
     a: &[String],
     capabilities: &BTreeMap<String, String>,
 ) -> Result<Materialized, MaterializeError> {
+    materialize_keyed_with(doc, root, a, capabilities, None)
+}
+
+/// [`materialize_keyed`] with a seam for the completeness proof: `drop`, when given, removes the built fields whose key it accepts, after they are built and
+/// before the completeness check, which stands for a materializer that loses a field. Only the tests give one.
+fn materialize_keyed_with(
+    doc: Option<&PoCDocument>,
+    root: &Shape,
+    a: &[String],
+    capabilities: &BTreeMap<String, String>,
+    drop: Option<&dyn Fn(&str) -> bool>,
+) -> Result<Materialized, MaterializeError> {
     let declared = match &root.shape_type {
         ShapeType::Composite(declared) => declared,
         _ => return Err(refuse(MATERIALIZE_NOT_FLAT, "")),
@@ -239,8 +253,16 @@ pub fn materialize_keyed(
             }
         }
     }
+    if let Some(drop) = drop {
+        fields.retain(|f| !drop(&f.key));
+    }
     fields.sort_by(|x, y| x.key.cmp(&y.key));
-    let expected_keys: Vec<String> = fields.iter().map(|f| f.key.clone()).collect();
+    // the key set the object must be complete against is derived from the schema and the authored document, not from the fields that were built
+    let expected_keys = expected_keyed_keys(declared, &authored, &marked, a);
+    let built: Vec<String> = fields.iter().map(|f| f.key.clone()).collect();
+    if let Some(k) = first_difference(&expected_keys, &built) {
+        return Err(refuse(MATERIALIZE_INCOMPLETE, &k));
+    }
     for key in capabilities.keys() {
         if expected_keys.binary_search(key).is_err() {
             return Err(refuse(MATERIALIZE_CAPABILITY_UNDECLARED, key));
@@ -263,4 +285,153 @@ pub fn materialize_keyed(
         projection_json: String::from_utf8_lossy(&bytes).into_owned(),
         output_digest: canonical_digest(&bytes),
     })
+}
+
+/// The key set a materialization of `authored` must hold, in byte order, from the schema fields, the authored document (marker removed) and the marked
+/// names. It reads neither the defaulted document nor any built field. An element it cannot place (the validation has refused those documents before this
+/// runs) is left out, which the comparison then reports.
+fn expected_keyed_keys(
+    declared: &[(String, Shape)],
+    authored: &Node,
+    marked: &[String],
+    a: &[String],
+) -> Vec<String> {
+    let mut keys: Vec<String> = Vec::new();
+    let mut add = |path: Vec<Seg>| {
+        if let Some(k) = logical_path(&path) {
+            keys.push(k);
+        }
+    };
+    let expected =
+        |s: &Shape, written: bool| written || s.has_default || s.presence == Presence::Mandatory;
+    for (name, shape) in declared {
+        if marked.iter().any(|m| m == name) {
+            add(vec![Seg::Field(name.clone())]);
+            continue;
+        }
+        let v = lookup(authored, name);
+        let ShapeType::DeclaredList { elements, .. } = &shape.shape_type else {
+            if expected(shape, v.is_some()) {
+                add(vec![Seg::Field(name.clone())]);
+            }
+            continue;
+        };
+        let Some(Node {
+            value: Value::Seq(items),
+            ..
+        }) = v
+        else {
+            continue;
+        };
+        for rec in items {
+            let Ok((case, id)) = identify(rec, elements, a) else {
+                continue;
+            };
+            for (cf, cs) in &case.fields {
+                if expected(cs, lookup(rec, cf).is_some()) {
+                    add(vec![
+                        Seg::Field(name.clone()),
+                        Seg::Item(id.clone()),
+                        Seg::Field(cf.clone()),
+                    ]);
+                }
+            }
+        }
+    }
+    keys.sort();
+    keys.dedup();
+    keys
+}
+
+/// The smallest key that is in one of the two sorted key sets and not in the other.
+fn first_difference(x: &[String], y: &[String]) -> Option<String> {
+    let (mut i, mut j) = (0, 0);
+    while i < x.len() || j < y.len() {
+        if i == x.len() {
+            return Some(y[j].clone());
+        }
+        if j == y.len() {
+            return Some(x[i].clone());
+        }
+        match x[i].cmp(&y[j]) {
+            std::cmp::Ordering::Equal => {
+                i += 1;
+                j += 1;
+            }
+            std::cmp::Ordering::Less => return Some(x[i].clone()),
+            std::cmp::Ordering::Greater => return Some(y[j].clone()),
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::access::sha256_hex;
+    use crate::{compile_schema, SchemaInput};
+
+    /// For every accepted shared case and every one of its fields: with that field removed after the build, the key set is unchanged and the check refuses
+    /// with `incomplete_object` at that key (the Go peer is `TestAFieldLostAfterTheBuildIsRefusedAndTheKeySetDoesNotMoveWithIt`).
+    #[test]
+    fn a_field_lost_after_the_build_is_refused_and_the_key_set_does_not_move_with_it() {
+        let root = std::env::var_os("CIC_FORMS_ROOT").map_or_else(
+            || std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".."),
+            std::path::PathBuf::from,
+        );
+        let text =
+            std::fs::read_to_string(root.join("testdata/p5/materialize-keyed.json")).unwrap();
+        let file: serde_json::Value = serde_json::from_str(&text).unwrap();
+        let a: Vec<String> = file["access_keys"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap().to_string())
+            .collect();
+        let mut checked = 0;
+        for c in file["cases"].as_array().unwrap() {
+            if c["expect"].get("projection").is_none() {
+                continue;
+            }
+            let id = c["id"].as_str().unwrap();
+            let schema = file["schemas"][c["schema"].as_str().unwrap()]
+                .as_str()
+                .unwrap();
+            let compiled = compile_schema(&SchemaInput {
+                bytes: schema.as_bytes(),
+                sha256: &sha256_hex(schema.as_bytes()),
+                grammar: file["grammar"].as_str().unwrap(),
+                surface: "config_surface",
+            })
+            .unwrap();
+            let doc = parse_poc_document(c["yaml"].as_str().unwrap()).unwrap();
+            let caps: BTreeMap<String, String> = c["capabilities"]
+                .as_object()
+                .unwrap()
+                .iter()
+                .map(|(k, v)| (k.clone(), v.as_str().unwrap().to_string()))
+                .collect();
+            let whole =
+                materialize_keyed_with(Some(&doc), &compiled.root, &a, &caps, None).unwrap();
+            let want: Vec<String> = c["expect"]["expected_keys"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|s| s.as_str().unwrap().to_string())
+                .collect();
+            assert_eq!(whole.expected_keys, want, "{id}");
+            for key in &whole.expected_keys {
+                let drop = |k: &str| k == key;
+                let e = materialize_keyed_with(Some(&doc), &compiled.root, &a, &caps, Some(&drop))
+                    .unwrap_err();
+                assert_eq!(
+                    (e.reason, e.field.as_str()),
+                    (MATERIALIZE_INCOMPLETE, key.as_str()),
+                    "{id}: {key}"
+                );
+                checked += 1;
+            }
+        }
+        assert_eq!(checked, 28);
+    }
 }

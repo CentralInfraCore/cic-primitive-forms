@@ -40,14 +40,18 @@ import (
 // the fields (top-level fields in schema order, a list's elements in document order), the capability map (undeclared keys in byte order, then the keys in
 // byte order), then the canonical bytes.
 //
-// ExpectedKeys here is the key set of the fields that were built, so it is not independent of them (MaterializeFlat derives it from the schema alone):
-// the independent proof is the Python expectation of the shared cases.
+// ExpectedKeys is derived from the schema, the authored document (without the marker) and the marker, by expectedKeyedKeys, which does not look at the
+// fields that were built: the schema's declared fields are walked, a field is expected when it is written, has a schema default, is mandatory or is marked,
+// and a list's elements are walked in the authored document. The built fields are then compared to it, and a difference is incomplete_object at the first
+// differing key (after the fields, before the capability map). A field lost on the way is therefore not lost twice.
 
 // AuthoredAbsentMarker is the reserved top-level name of the document-level authored absence marker.
 const AuthoredAbsentMarker = "authored_absent"
 
 // The reasons that only MaterializeKeyed gives.
 const (
+	// MaterializeIncomplete: the built fields and the key set derived from the schema and the authored document differ; Field is the first differing key.
+	MaterializeIncomplete = "incomplete_object"
 	// MaterializeEmptyList: a declared list the document writes as an empty sequence.
 	MaterializeEmptyList = "empty_list"
 	// MaterializeReservedName: the schema declares a top-level field named like the marker.
@@ -81,6 +85,12 @@ func ParsePoCDocument(text string) (*PoCDocument, error) {
 // MaterializeKeyed materializes a PoC document, which may hold keyed lists and authored absences, against root. a and capabilities are as for MaterializeFlat,
 // except that capabilities is keyed by the materialized key (the canonical path).
 func MaterializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map[string]string) (*Materialized, error) {
+	return materializeKeyed(doc, root, a, capabilities, nil)
+}
+
+// materializeKeyed is MaterializeKeyed with a seam for the completeness proof: drop, when it is not nil, removes the built fields whose key it accepts,
+// after they are built and before the completeness check, which stands for a materializer that loses a field. Only the tests give one.
+func materializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map[string]string, drop func(key string) bool) (*Materialized, error) {
 	if root.Kind != ShapeComposite {
 		return nil, &MaterializeError{MaterializeNotFlat, ""}
 	}
@@ -180,10 +190,18 @@ func MaterializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map
 			}
 		}
 	}
+	if drop != nil {
+		fields = slices.DeleteFunc(fields, func(f MaterializedField) bool { return drop(f.Key) })
+	}
 	slices.SortFunc(fields, func(x, y MaterializedField) int { return strings.Compare(x.Key, y.Key) })
-	expected := make([]string, 0, len(fields))
+	// the key set the object must be complete against is derived from the schema and the authored document, not from the fields that were built
+	expected := expectedKeyedKeys(declared, authored, marked, a)
+	built := make([]string, 0, len(fields))
 	for _, f := range fields {
-		expected = append(expected, f.Key)
+		built = append(built, f.Key)
+	}
+	if k, differs := firstDifference(expected, built); differs {
+		return nil, &MaterializeError{MaterializeIncomplete, k}
 	}
 	given := make([]string, 0, len(capabilities))
 	for k := range capabilities {
@@ -270,4 +288,67 @@ func splitMarker(doc *Node, declared []NamedShape) (*Node, []string, *Materializ
 		}
 	}
 	return &rest, names, nil
+}
+
+// expectedKeyedKeys is the key set a materialization of authored must hold, in byte order, from the schema fields, the authored document (marker removed) and
+// the marked names. It reads neither the defaulted document nor any built field. An element or field it cannot place (the validation has refused those
+// documents before this runs) is left out, which the comparison then reports.
+func expectedKeyedKeys(declared []NamedShape, authored *Node, marked []string, a []string) []string {
+	var keys []string
+	add := func(path []seg) {
+		if k := logicalPath(path); k != "" {
+			keys = append(keys, k)
+		}
+	}
+	expected := func(s Shape, written bool) bool { return written || s.Default != nil || s.Presence == Mandatory }
+	for _, f := range declared {
+		if slices.Contains(marked, f.Name) {
+			add([]seg{{field: f.Name}})
+			continue
+		}
+		v := lookup(authored, f.Name)
+		if f.Shape.Kind != ShapeDeclaredList {
+			if expected(f.Shape, v != nil) {
+				add([]seg{{field: f.Name}})
+			}
+			continue
+		}
+		if v == nil || f.Shape.Elements == nil {
+			continue
+		}
+		for _, rec := range v.Items {
+			c, id, code, _ := identify(rec, f.Shape.Elements, a)
+			if code != "" || c == nil {
+				continue
+			}
+			for _, cf := range c.Fields {
+				if expected(cf.Shape, lookup(rec, cf.Name) != nil) {
+					add([]seg{{field: f.Name}, {item: id, isItem: true}, {field: cf.Name}})
+				}
+			}
+		}
+	}
+	slices.Sort(keys)
+	return slices.Compact(keys)
+}
+
+// firstDifference is the smallest key that is in one of the two sorted key sets and not in the other.
+func firstDifference(x, y []string) (string, bool) {
+	i, j := 0, 0
+	for i < len(x) || j < len(y) {
+		switch {
+		case i == len(x):
+			return y[j], true
+		case j == len(y):
+			return x[i], true
+		case x[i] == y[j]:
+			i++
+			j++
+		case x[i] < y[j]:
+			return x[i], true
+		default:
+			return y[j], true
+		}
+	}
+	return "", false
 }
