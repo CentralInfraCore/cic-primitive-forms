@@ -1082,7 +1082,7 @@ fn path_cases_match_the_corpus() {
             }
         }
     }
-    assert_eq!(ran, 25, "18 path_of and 7 path_stability cases");
+    assert_eq!(ran, 27, "20 path_of and 7 path_stability cases");
 }
 
 // ---------------------------------------------------------------------------

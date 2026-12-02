@@ -159,9 +159,9 @@ registry is `corpus/codes.yaml`; this table is its summary.
 | `INVALID_ACCESS_VALUE` | provisional | `validate` | kept; open upstream (cic-primitives #17) |
 | `INVALID_CERT_PATTERN` | provisional | `validate` | kept; open upstream (cic-primitives #17) |
 | `INVALID_INHERIT` | provisional | `validate` | kept; open upstream (cic-primitives #17) |
-| `PATH_SYNTAX` | stable | `path_format`, `path_parse` | kept |
+| `PATH_SYNTAX` | stable | `path_format`, `path_of`, `path_parse` | kept; `path_of` added: a key value that cannot be written as a path component |
 | `PATH_BAD_ESCAPE` | stable | `path_parse` | kept |
-| `PATH_EMPTY_NAME` | stable | `path_format`, `path_parse` | kept |
+| `PATH_EMPTY_NAME` | stable | `path_format`, `path_of`, `path_parse` | kept; `path_of` added: an empty key value |
 | `PATH_INDEX_SELECTOR` | stable | `path_parse` | kept |
 | `PATH_DUPLICATE_COMPONENT` | stable | `path_parse` | kept |
 | `PATH_NONCANONICAL` | stable | `path_parse` | kept |

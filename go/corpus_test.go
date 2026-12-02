@@ -941,8 +941,8 @@ func TestPathCasesMatchTheCorpus(t *testing.T) {
 			}
 		}
 	}
-	if ran != 25 {
-		t.Fatalf("the corpus has 18 path_of and 7 path_stability cases, ran %d", ran)
+	if ran != 27 {
+		t.Fatalf("the corpus has 20 path_of and 7 path_stability cases, ran %d", ran)
 	}
 }
 
