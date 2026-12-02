@@ -88,8 +88,11 @@ pub(crate) fn split_marker(
     doc: &Node,
     declared: &[(String, Shape)],
 ) -> Result<(Node, Vec<String>), MaterializeError> {
-    let Some(marker) = lookup(doc, AUTHORED_ABSENT_MARKER) else {
-        return Ok((doc.clone(), Vec::new()));
+    let marker = match lookup(doc, AUTHORED_ABSENT_MARKER) {
+        Some(marker) => marker,
+        _ => {
+            return Ok((doc.clone(), Vec::new()));
+        }
     };
     let items = match &marker.value {
         Value::Seq(items) if !items.is_empty() => items,
@@ -104,8 +107,11 @@ pub(crate) fn split_marker(
     }
     let mut names: Vec<String> = Vec::new();
     for name in written {
-        let Some((_, shape)) = declared.iter().find(|(n, _)| n == name) else {
-            return Err(refuse(MATERIALIZE_ABSENT_UNKNOWN, name));
+        let shape = match declared.iter().find(|(n, _)| n == name) {
+            Some((_, shape)) => shape,
+            _ => {
+                return Err(refuse(MATERIALIZE_ABSENT_UNKNOWN, name));
+            }
         };
         if names.iter().any(|n| n == name) {
             return Err(refuse(MATERIALIZE_ABSENT_DUPLICATE, name));
@@ -173,14 +179,20 @@ fn materialize_keyed_with(
             return Err(refuse(MATERIALIZE_RESERVED_NAME, name));
         }
     }
-    let Some(PoCDocument(doc)) = doc else {
-        return Err(refuse(MATERIALIZE_NO_DOCUMENT, ""));
+    let doc = match doc {
+        Some(PoCDocument(doc)) => doc,
+        _ => {
+            return Err(refuse(MATERIALIZE_NO_DOCUMENT, ""));
+        }
     };
     let (authored, marked) = split_marker(doc, declared)?;
     let defaulted = apply_defaults(Some(&authored), root, a)
         .map_err(|_| refuse(MATERIALIZE_UNSUPPORTED, ""))?;
-    let Some(document) = defaulted.document.as_ref() else {
-        return Err(refuse(MATERIALIZE_INVALID_DOCUMENT, ""));
+    let document = match defaulted.document.as_ref() {
+        Some(document) => document,
+        _ => {
+            return Err(refuse(MATERIALIZE_INVALID_DOCUMENT, ""));
+        }
     };
     let mut fields: Vec<MaterializedField> = Vec::new();
     for (name, shape) in declared {
@@ -197,29 +209,35 @@ fn materialize_keyed_with(
             });
             continue;
         }
-        let Some(value) = lookup(document, name) else {
-            continue; // an optional field that is left out: not declared
-        };
-        let ShapeType::DeclaredList { elements, .. } = &shape.shape_type else {
-            if matches!(value.value, Value::Map(_) | Value::Seq(_)) {
-                return Err(refuse(MATERIALIZE_NOT_FLAT, name));
+        let value = match lookup(document, name) {
+            Some(value) => value,
+            _ => {
+                continue; // an optional field that is left out: not declared
             }
-            let provenance = if defaulted
-                .origins
-                .iter()
-                .any(|o| o.path == path && o.origin == VALUE_DEFAULT)
-            {
-                PROVENANCE_SCHEMA_DEFAULT
-            } else {
-                PROVENANCE_AUTHORED
-            };
-            fields.push(MaterializedField {
-                key: name.clone(),
-                capability: String::new(),
-                provenance,
-                value: Some(value.clone()),
-            });
-            continue;
+        };
+        let elements = match &shape.shape_type {
+            ShapeType::DeclaredList { elements, .. } => elements,
+            _ => {
+                if matches!(value.value, Value::Map(_) | Value::Seq(_)) {
+                    return Err(refuse(MATERIALIZE_NOT_FLAT, name));
+                }
+                let provenance = if defaulted
+                    .origins
+                    .iter()
+                    .any(|o| o.path == path && o.origin == VALUE_DEFAULT)
+                {
+                    PROVENANCE_SCHEMA_DEFAULT
+                } else {
+                    PROVENANCE_AUTHORED
+                };
+                fields.push(MaterializedField {
+                    key: name.clone(),
+                    capability: String::new(),
+                    provenance,
+                    value: Some(value.clone()),
+                });
+                continue;
+            }
         };
         fields.push(MaterializedField {
             key: name.clone(),
@@ -270,13 +288,19 @@ fn keyed_list_value(
     els: &crate::listitem::Elements,
     a: &[String],
 ) -> Result<Node, MaterializeError> {
-    let Value::Seq(items) = &value.value else {
-        return Err(refuse(MATERIALIZE_NOT_FLAT, name));
+    let items = match &value.value {
+        Value::Seq(items) => items,
+        _ => {
+            return Err(refuse(MATERIALIZE_NOT_FLAT, name));
+        }
     };
     let mut keyed: Vec<(String, &Node)> = Vec::with_capacity(items.len());
     for rec in items {
-        let Ok((_, id)) = identify(rec, els, a) else {
-            return Err(refuse(MATERIALIZE_INVALID_DOCUMENT, name));
+        let id = match identify(rec, els, a) {
+            Ok((_, id)) => id,
+            _ => {
+                return Err(refuse(MATERIALIZE_INVALID_DOCUMENT, name));
+            }
         };
         let path =
             logical_path(&vec![Seg::Field(name.to_string()), Seg::Item(id)]).unwrap_or_default();
@@ -341,9 +365,12 @@ fn apply_drop(
         {
             let mut kept_items = Vec::new();
             for rec in items.iter() {
-                let Ok((_, id)) = identify(rec, els, a) else {
-                    kept_items.push(rec.clone());
-                    continue;
+                let id = match identify(rec, els, a) {
+                    Ok((_, id)) => id,
+                    _ => {
+                        kept_items.push(rec.clone());
+                        continue;
+                    }
                 };
                 if drop(&element_path(&f.key, &id, None)) {
                     continue;
@@ -380,20 +407,25 @@ fn built_keyed_paths(
                 ShapeType::DeclaredList { elements, .. } => Some(elements),
                 _ => None,
             });
-        let (
-            Some(els),
-            Some(Node {
-                value: Value::Seq(items),
-                ..
-            }),
-        ) = (els, f.value.as_ref())
-        else {
-            continue;
+        let (els, items) = match (els, f.value.as_ref()) {
+            (
+                Some(els),
+                Some(Node {
+                    value: Value::Seq(items),
+                    ..
+                }),
+            ) => (els, items),
+            _ => {
+                continue;
+            }
         };
         for (n, rec) in items.iter().enumerate() {
-            let Ok((_, id)) = identify(rec, els, a) else {
-                paths.push(format!("{top}[~unidentified:{n}]"));
-                continue;
+            let id = match identify(rec, els, a) {
+                Ok((_, id)) => id,
+                _ => {
+                    paths.push(format!("{top}[~unidentified:{n}]"));
+                    continue;
+                }
             };
             paths.push(element_path(&f.key, &id, None));
             if let Value::Map(entries) = &rec.value {
@@ -428,23 +460,31 @@ fn expected_keyed_paths(
             continue;
         }
         let v = lookup(authored, name);
-        let ShapeType::DeclaredList { elements, .. } = &shape.shape_type else {
-            if expected(shape, v.is_some()) {
-                paths.push(top);
+        let elements = match &shape.shape_type {
+            ShapeType::DeclaredList { elements, .. } => elements,
+            _ => {
+                if expected(shape, v.is_some()) {
+                    paths.push(top);
+                }
+                continue;
             }
-            continue;
         };
-        let Some(Node {
-            value: Value::Seq(items),
-            ..
-        }) = v
-        else {
-            continue;
+        let items = match v {
+            Some(Node {
+                value: Value::Seq(items),
+                ..
+            }) => items,
+            _ => {
+                continue;
+            }
         };
         paths.push(top);
         for rec in items {
-            let Ok((case, id)) = identify(rec, elements, a) else {
-                continue;
+            let (case, id) = match identify(rec, elements, a) {
+                Ok((case, id)) => (case, id),
+                _ => {
+                    continue;
+                }
             };
             paths.push(element_path(name, &id, None));
             for (cf, cs) in &case.fields {

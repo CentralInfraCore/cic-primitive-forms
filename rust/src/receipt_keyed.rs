@@ -133,22 +133,33 @@ fn expected_element_evidence(
 ) -> Result<Vec<EvidenceEntry>, ReceiptError> {
     let mut out = Vec::new();
     for (name, shape) in declared {
-        let ShapeType::DeclaredList { elements, .. } = &shape.shape_type else {
-            continue;
+        let elements = match &shape.shape_type {
+            ShapeType::DeclaredList { elements, .. } => elements,
+            _ => {
+                continue;
+            }
         };
-        let Some(Node {
-            value: Value::Seq(items),
-            ..
-        }) = lookup(authored, name)
-        else {
-            continue;
+        let items = match lookup(authored, name) {
+            Some(Node {
+                value: Value::Seq(items),
+                ..
+            }) => items,
+            _ => {
+                continue;
+            }
         };
         for rec in items {
-            let Ok((case, id)) = identify(rec, elements, a) else {
-                continue;
+            let (case, id) = match identify(rec, elements, a) {
+                Ok((case, id)) => (case, id),
+                _ => {
+                    continue;
+                }
             };
             for (cf, cs) in &case.fields {
-                let Some(default) = &cs.default else { continue };
+                let default = match &cs.default {
+                    Some(default) => default,
+                    _ => continue,
+                };
                 if lookup(rec, cf).is_some() {
                     continue;
                 }
@@ -207,11 +218,14 @@ pub fn receipt_keyed_fixture(
     }
     check_text(&engine.identity, RECEIPT_ENGINE_FIELD, "engine_identity")?;
     check_text(&engine.version, RECEIPT_ENGINE_FIELD, "engine_version")?;
-    let Some(pdoc) = doc else {
-        return Err(ReceiptError::Materialize(MaterializeError {
-            reason: MATERIALIZE_NO_DOCUMENT,
-            field: String::new(),
-        }));
+    let pdoc = match doc {
+        Some(pdoc) => pdoc,
+        _ => {
+            return Err(ReceiptError::Materialize(MaterializeError {
+                reason: MATERIALIZE_NO_DOCUMENT,
+                field: String::new(),
+            }));
+        }
     };
     let materialized = materialize_keyed(doc, &compiled.root, a, capabilities)
         .map_err(ReceiptError::Materialize)?;
@@ -228,7 +242,10 @@ pub fn receipt_keyed_fixture(
             continue;
         }
         let path = format!("$.{}", f.key);
-        let Some(value) = &f.value else { continue };
+        let value = match &f.value {
+            Some(value) => value,
+            _ => continue,
+        };
         let bytes = canonical_bytes(value).map_err(ReceiptError::Canonical)?;
         defaults.push((path.clone(), canonical_digest(&bytes)));
         binding.insert(path, f.key.clone());
@@ -301,8 +318,11 @@ pub fn receipt_keyed_fixture(
 /// The `output_digest` member of an engine-form receipt document, empty when the text has none.
 fn receipt_output_digest(document: &str) -> &str {
     const KEY: &str = "\"output_digest\":\"";
-    let Some(i) = document.find(KEY) else {
-        return "";
+    let i = match document.find(KEY) {
+        Some(i) => i,
+        _ => {
+            return "";
+        }
     };
     let rest = &document[i + KEY.len()..];
     rest.find('"').map_or("", |j| &rest[..j])
@@ -332,8 +352,11 @@ pub fn verify_keyed_receipt(
     if ev.receipt_digest != canonical_digest(kr.receipt.document.as_bytes()) {
         return Err(kerr(EVIDENCE_RECEIPT, ""));
     }
-    let ShapeType::Composite(declared) = &root.shape_type else {
-        return Err(kerr(EVIDENCE_OBJECT, ""));
+    let declared = match &root.shape_type {
+        ShapeType::Composite(declared) => declared,
+        _ => {
+            return Err(kerr(EVIDENCE_OBJECT, ""));
+        }
     };
     let (authored, _) =
         split_marker(&doc.0, declared).map_err(|e| kerr(EVIDENCE_MISSING, e.reason))?;
