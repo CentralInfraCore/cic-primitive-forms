@@ -46,26 +46,31 @@ def q(s):
     return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def r(to, member):
-    """The canonical path of a member of the element of `routes` that has the key `to`."""
-    return "$.routes[{to=" + q(to) + "}]." + member
+def eid(to):
+    """The ADR 0006 identity path of the element of `routes` that has the key `to`: the order the elements of the list value are in."""
+    return "$.routes[{to=" + q(to) + "}]"
 
 
-def caps(*keys, **over):
-    """The capability map of the given materialized keys (all implemented), with ``over`` added or overriding."""
-    c = {k: "implemented" for k in keys}
+def caps(*names, **over):
+    """The capability map of the given top-level field names (all implemented), with ``over`` added or overriding."""
+    c = {k: "implemented" for k in names}
     c.update(over)
     return c
 
 
 def f(key, prov, value):
-    """An expected field of the projection: the key, the provenance and the value."""
+    """An expected field of the projection: the top-level key, the provenance and the value."""
     return {"key": key, "capability": "implemented", "provenance": prov, "value": value}
 
 
 def absent(key):
     """An authored absence: the provenance authored and no value member at all."""
     return {"key": key, "capability": "implemented", "provenance": "authored"}
+
+
+def routes(*records):
+    """The value of the `routes` field: the records, in the byte order of their identity path (the author's order does not matter)."""
+    return sorted(records, key=lambda r: eid(r["to"]).encode("utf-8"))
 
 
 def ok(id, yaml, capabilities, fields, schema="keyed"):
@@ -85,45 +90,41 @@ def parse_no(id, yaml):
 
 TWO = "type: t\nroutes:\n  - to: 10.0.0.0/8\n    via: g\n  - to: 192.168.0.0/16\n"
 TWO_REV = "type: t\nroutes:\n  - to: 192.168.0.0/16\n  - to: 10.0.0.0/8\n    via: g\n"
-TWO_FIELDS = [
-    f("$.routes[{to=\"10.0.0.0/8\"}].metric", "schema_default", 100), f(r("10.0.0.0/8", "to"), "authored", "10.0.0.0/8"), f(r("10.0.0.0/8", "via"), "authored", "g"),
-    f(r("192.168.0.0/16", "metric"), "schema_default", 100), f(r("192.168.0.0/16", "to"), "authored", "192.168.0.0/16"),
-    f("$.type", "authored", "t"),
-]
-TWO_KEYS = [x["key"] for x in TWO_FIELDS] + ["$.label"]
-TWO_FIELDS = TWO_FIELDS + [f("$.label", "schema_default", "x")]
-MIN_KEYS = ["$.label", "$.type"]
+TWO_VALUE = routes({"to": "10.0.0.0/8", "via": "g", "metric": 100}, {"to": "192.168.0.0/16", "metric": 100})
+TWO_FIELDS = [f("label", "schema_default", "x"), f("routes", "authored", TWO_VALUE), f("type", "authored", "t")]
+MIN = ("label", "type")
 
 CASES = [
-    ok("keyed.minimal-omits-the-optional-fields-with-no-default", "type: t\n", caps(*MIN_KEYS),
-       [f("$.label", "schema_default", "x"), f("$.type", "authored", "t")]),
-    ok("keyed.list-two-elements", TWO, caps(*TWO_KEYS), TWO_FIELDS),
-    ok("keyed.list-element-order-does-not-matter", TWO_REV, caps(*TWO_KEYS), TWO_FIELDS),
-    ok("keyed.authored-absent-is-present-without-a-value", "type: t\nauthored_absent:\n  - note\n  - routes\n", caps("$.label", "$.note", "$.routes", "$.type"),
-       [f("$.label", "schema_default", "x"), absent("$.note"), absent("$.routes"), f("$.type", "authored", "t")]),
-    ok("keyed.written-equal-to-default-is-authored", "type: t\nlabel: x\nroutes:\n  - to: a\n    metric: 100\n", caps("$.label", "$.routes[{to=\"a\"}].metric", "$.routes[{to=\"a\"}].to", "$.type"),
-       [f("$.label", "authored", "x"), f(r("a", "metric"), "authored", 100), f(r("a", "to"), "authored", "a"), f("$.type", "authored", "t")]),
-    ok("keyed.key-with-a-quote-and-a-backslash", "type: t\nroutes:\n  - to: 'a\"b\\c'\n", caps("$.label", r('a"b\\c', "metric"), r('a"b\\c', "to"), "$.type"),
-       [f("$.label", "schema_default", "x"), f(r('a"b\\c', "metric"), "schema_default", 100), f(r('a"b\\c', "to"), "authored", 'a"b\\c'), f("$.type", "authored", "t")]),
-    no("refused.empty-list", "type: t\nroutes: []\n", caps(*MIN_KEYS), "empty_list", "routes"),
-    no("refused.authored-absent-mandatory-field", "type: t\nauthored_absent:\n  - type\n", caps(*MIN_KEYS), "authored_absent_mandatory", "type"),
-    no("refused.authored-absent-unknown-field", "type: t\nauthored_absent:\n  - zzz\n", caps(*MIN_KEYS), "authored_absent_unknown", "zzz"),
-    no("refused.authored-absent-nested-name-is-unknown", "type: t\nauthored_absent:\n  - routes.via\n", caps(*MIN_KEYS), "authored_absent_unknown", "routes.via"),
-    no("refused.authored-absent-duplicate", "type: t\nauthored_absent:\n  - note\n  - note\n", caps(*MIN_KEYS), "authored_absent_duplicate", "note"),
-    no("refused.authored-absent-defaulted-field", "type: t\nauthored_absent:\n  - label\n", caps(*MIN_KEYS), "authored_absent_defaulted", "label"),
-    no("refused.authored-absent-and-value", "type: t\nnote: n\nauthored_absent:\n  - note\n", caps(*MIN_KEYS), "authored_absent_and_value", "note"),
-    no("refused.authored-absent-not-a-sequence", "type: t\nauthored_absent: note\n", caps(*MIN_KEYS), "authored_absent_syntax", ""),
-    no("refused.authored-absent-empty-sequence", "type: t\nauthored_absent: []\n", caps(*MIN_KEYS), "authored_absent_syntax", ""),
-    no("refused.authored-absent-item-not-a-string", "type: t\nauthored_absent:\n  - 1\n", caps(*MIN_KEYS), "authored_absent_syntax", ""),
-    no("refused.authored-absent-mapping", "type: t\nauthored_absent:\n  note: true\n", caps(*MIN_KEYS), "authored_absent_syntax", ""),
-    no("refused.schema-declares-the-reserved-name", "type: t\n", caps("$.type"), "reserved_name", "authored_absent", schema="reserved"),
-    no("refused.duplicate-element-identity", "type: t\nroutes:\n  - to: a\n  - to: a\n", caps(*MIN_KEYS), "invalid_document", ""),
-    no("refused.element-without-its-key", "type: t\nroutes:\n  - via: g\n", caps(*MIN_KEYS), "invalid_document", ""),
-    no("refused.plain-set-schema", "type: t\n", caps("$.type"), "set", "tags", schema="with-set"),
-    no("refused.composite-schema", "type: t\n", caps("$.type"), "not_flat", "ip", schema="nested"),
-    no("refused.capability-missing-for-an-element-field", "type: t\nroutes:\n  - to: a\n", caps("$.label", "$.type", r("a", "to")), "capability_missing", r("a", "metric")),
-    no("refused.capability-for-a-key-that-is-not-materialized", "type: t\n", caps(*MIN_KEYS, **{"$.note": "implemented"}), "capability_undeclared", "$.note"),
-    no("refused.capability-unknown-spelling", "type: t\n", caps("$.label", **{"$.type": "Implemented"}), "capability_unknown", "$.type"),
+    ok("keyed.minimal-omits-the-optional-fields-with-no-default", "type: t\n", caps(*MIN),
+       [f("label", "schema_default", "x"), f("type", "authored", "t")]),
+    ok("keyed.list-two-elements", TWO, caps("label", "routes", "type"), TWO_FIELDS),
+    ok("keyed.list-element-order-does-not-matter", TWO_REV, caps("label", "routes", "type"), TWO_FIELDS),
+    ok("keyed.authored-absent-is-present-without-a-value", "type: t\nauthored_absent:\n  - note\n  - routes\n", caps("label", "note", "routes", "type"),
+       [f("label", "schema_default", "x"), absent("note"), absent("routes"), f("type", "authored", "t")]),
+    ok("keyed.explicit-empty-list-is-a-field-with-no-elements", "type: t\nroutes: []\n", caps("label", "routes", "type"),
+       [f("label", "schema_default", "x"), f("routes", "authored", []), f("type", "authored", "t")]),
+    ok("keyed.written-equal-to-default-is-authored", "type: t\nlabel: x\nroutes:\n  - to: a\n    metric: 100\n", caps("label", "routes", "type"),
+       [f("label", "authored", "x"), f("routes", "authored", routes({"to": "a", "metric": 100})), f("type", "authored", "t")]),
+    ok("keyed.key-with-a-quote-and-a-backslash", "type: t\nroutes:\n  - to: 'a\"b\\c'\n", caps("label", "routes", "type"),
+       [f("label", "schema_default", "x"), f("routes", "authored", routes({"to": 'a"b\\c', "metric": 100})), f("type", "authored", "t")]),
+    no("refused.authored-absent-mandatory-field", "type: t\nauthored_absent:\n  - type\n", caps(*MIN), "authored_absent_mandatory", "type"),
+    no("refused.authored-absent-unknown-field", "type: t\nauthored_absent:\n  - zzz\n", caps(*MIN), "authored_absent_unknown", "zzz"),
+    no("refused.authored-absent-nested-name-is-unknown", "type: t\nauthored_absent:\n  - routes.via\n", caps(*MIN), "authored_absent_unknown", "routes.via"),
+    no("refused.authored-absent-duplicate", "type: t\nauthored_absent:\n  - note\n  - note\n", caps(*MIN), "authored_absent_duplicate", "note"),
+    no("refused.authored-absent-defaulted-field", "type: t\nauthored_absent:\n  - label\n", caps(*MIN), "authored_absent_defaulted", "label"),
+    no("refused.authored-absent-and-value", "type: t\nnote: n\nauthored_absent:\n  - note\n", caps(*MIN), "authored_absent_and_value", "note"),
+    no("refused.authored-absent-not-a-sequence", "type: t\nauthored_absent: note\n", caps(*MIN), "authored_absent_syntax", ""),
+    no("refused.authored-absent-empty-sequence", "type: t\nauthored_absent: []\n", caps(*MIN), "authored_absent_syntax", ""),
+    no("refused.authored-absent-item-not-a-string", "type: t\nauthored_absent:\n  - 1\n", caps(*MIN), "authored_absent_syntax", ""),
+    no("refused.authored-absent-mapping", "type: t\nauthored_absent:\n  note: true\n", caps(*MIN), "authored_absent_syntax", ""),
+    no("refused.schema-declares-the-reserved-name", "type: t\n", caps("type"), "reserved_name", "authored_absent", schema="reserved"),
+    no("refused.duplicate-element-identity", "type: t\nroutes:\n  - to: a\n  - to: a\n", caps(*MIN), "invalid_document", ""),
+    no("refused.element-without-its-key", "type: t\nroutes:\n  - via: g\n", caps(*MIN), "invalid_document", ""),
+    no("refused.plain-set-schema", "type: t\n", caps("type"), "set", "tags", schema="with-set"),
+    no("refused.composite-schema", "type: t\n", caps("type"), "not_flat", "ip", schema="nested"),
+    no("refused.capability-missing-for-a-list-field", "type: t\nroutes:\n  - to: a\n", caps("label", "type"), "capability_missing", "routes"),
+    no("refused.capability-for-a-field-that-is-not-materialized", "type: t\n", caps(*MIN, note="implemented"), "capability_undeclared", "note"),
+    no("refused.capability-unknown-spelling", "type: t\n", caps("label", type="Implemented"), "capability_unknown", "type"),
     parse_no("refused.numeric-profile-plus-sign-is-refused-at-the-token", "type: t\nroutes:\n  - to: a\n    metric: +5\n"),
     parse_no("refused.numeric-profile-beyond-2-53", "type: t\nroutes:\n  - to: a\n    metric: 9007199254740992\n"),
 ]

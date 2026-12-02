@@ -20,16 +20,16 @@
    "schema": "keyed",
    "yaml": "type: t\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "expected_keys": [
-     "$.label",
-     "$.type"
+     "label",
+     "type"
     ],
-    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"$.label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"$.type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
-    "output_digest": "sha256:53791a331d451ef101a725abeb0723b82ca0736d7e6eb3cd9528685f573fa895"
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:3799f54ca0eaae27d81378a46dc601757f79e7cef7de70187cfbaec22e347ed9"
    }
   },
   {
@@ -37,26 +37,18 @@
    "schema": "keyed",
    "yaml": "type: t\nroutes:\n  - to: 10.0.0.0/8\n    via: g\n  - to: 192.168.0.0/16\n",
    "capabilities": {
-    "$.routes[{to=\"10.0.0.0/8\"}].metric": "implemented",
-    "$.routes[{to=\"10.0.0.0/8\"}].to": "implemented",
-    "$.routes[{to=\"10.0.0.0/8\"}].via": "implemented",
-    "$.routes[{to=\"192.168.0.0/16\"}].metric": "implemented",
-    "$.routes[{to=\"192.168.0.0/16\"}].to": "implemented",
-    "$.type": "implemented",
-    "$.label": "implemented"
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "expected_keys": [
-     "$.label",
-     "$.routes[{to=\"10.0.0.0/8\"}].metric",
-     "$.routes[{to=\"10.0.0.0/8\"}].to",
-     "$.routes[{to=\"10.0.0.0/8\"}].via",
-     "$.routes[{to=\"192.168.0.0/16\"}].metric",
-     "$.routes[{to=\"192.168.0.0/16\"}].to",
-     "$.type"
+     "label",
+     "routes",
+     "type"
     ],
-    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"$.label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"10.0.0.0/8\\\"}].metric\",\"provenance\":\"schema_default\",\"value\":100},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"10.0.0.0/8\\\"}].to\",\"provenance\":\"authored\",\"value\":\"10.0.0.0/8\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"10.0.0.0/8\\\"}].via\",\"provenance\":\"authored\",\"value\":\"g\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"192.168.0.0/16\\\"}].metric\",\"provenance\":\"schema_default\",\"value\":100},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"192.168.0.0/16\\\"}].to\",\"provenance\":\"authored\",\"value\":\"192.168.0.0/16\"},{\"capability\":\"implemented\",\"key\":\"$.type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
-    "output_digest": "sha256:f8a9e10fdbbda6d5a78673b0892deeead4e359f1ef99b5fabc059b4211111c98"
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"10.0.0.0/8\",\"via\":\"g\"},{\"metric\":100,\"to\":\"192.168.0.0/16\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:2e5bd1dd1cd0a0b4c17ba5ca68f8f45d657b40824b65f287ae8ac01af9c3db82"
    }
   },
   {
@@ -64,26 +56,18 @@
    "schema": "keyed",
    "yaml": "type: t\nroutes:\n  - to: 192.168.0.0/16\n  - to: 10.0.0.0/8\n    via: g\n",
    "capabilities": {
-    "$.routes[{to=\"10.0.0.0/8\"}].metric": "implemented",
-    "$.routes[{to=\"10.0.0.0/8\"}].to": "implemented",
-    "$.routes[{to=\"10.0.0.0/8\"}].via": "implemented",
-    "$.routes[{to=\"192.168.0.0/16\"}].metric": "implemented",
-    "$.routes[{to=\"192.168.0.0/16\"}].to": "implemented",
-    "$.type": "implemented",
-    "$.label": "implemented"
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "expected_keys": [
-     "$.label",
-     "$.routes[{to=\"10.0.0.0/8\"}].metric",
-     "$.routes[{to=\"10.0.0.0/8\"}].to",
-     "$.routes[{to=\"10.0.0.0/8\"}].via",
-     "$.routes[{to=\"192.168.0.0/16\"}].metric",
-     "$.routes[{to=\"192.168.0.0/16\"}].to",
-     "$.type"
+     "label",
+     "routes",
+     "type"
     ],
-    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"$.label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"10.0.0.0/8\\\"}].metric\",\"provenance\":\"schema_default\",\"value\":100},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"10.0.0.0/8\\\"}].to\",\"provenance\":\"authored\",\"value\":\"10.0.0.0/8\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"10.0.0.0/8\\\"}].via\",\"provenance\":\"authored\",\"value\":\"g\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"192.168.0.0/16\\\"}].metric\",\"provenance\":\"schema_default\",\"value\":100},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"192.168.0.0/16\\\"}].to\",\"provenance\":\"authored\",\"value\":\"192.168.0.0/16\"},{\"capability\":\"implemented\",\"key\":\"$.type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
-    "output_digest": "sha256:f8a9e10fdbbda6d5a78673b0892deeead4e359f1ef99b5fabc059b4211111c98"
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"10.0.0.0/8\",\"via\":\"g\"},{\"metric\":100,\"to\":\"192.168.0.0/16\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:2e5bd1dd1cd0a0b4c17ba5ca68f8f45d657b40824b65f287ae8ac01af9c3db82"
    }
   },
   {
@@ -91,20 +75,39 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - note\n  - routes\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.note": "implemented",
-    "$.routes": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "note": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "expected_keys": [
-     "$.label",
-     "$.note",
-     "$.routes",
-     "$.type"
+     "label",
+     "note",
+     "routes",
+     "type"
     ],
-    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"$.label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"$.note\",\"provenance\":\"authored\"},{\"capability\":\"implemented\",\"key\":\"$.routes\",\"provenance\":\"authored\"},{\"capability\":\"implemented\",\"key\":\"$.type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
-    "output_digest": "sha256:d3d6e6dcf7e7367133157945b732d767563b7bdc9c3e0a7372c12449fec4c5bb"
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"note\",\"provenance\":\"authored\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\"},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:fd9ff10a4fa8716dcc6f1407529b69158793a198f8f99c3cd14bdb863e146074"
+   }
+  },
+  {
+   "id": "keyed.explicit-empty-list-is-a-field-with-no-elements",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes: []\n",
+   "capabilities": {
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:46fcce88e19386b9e60c7734ad34eec75ff2746518ad659d96bc5468ef94e6cc"
    }
   },
   {
@@ -112,20 +115,18 @@
    "schema": "keyed",
    "yaml": "type: t\nlabel: x\nroutes:\n  - to: a\n    metric: 100\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.routes[{to=\"a\"}].metric": "implemented",
-    "$.routes[{to=\"a\"}].to": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "expected_keys": [
-     "$.label",
-     "$.routes[{to=\"a\"}].metric",
-     "$.routes[{to=\"a\"}].to",
-     "$.type"
+     "label",
+     "routes",
+     "type"
     ],
-    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"$.label\",\"provenance\":\"authored\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"a\\\"}].metric\",\"provenance\":\"authored\",\"value\":100},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"a\\\"}].to\",\"provenance\":\"authored\",\"value\":\"a\"},{\"capability\":\"implemented\",\"key\":\"$.type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
-    "output_digest": "sha256:c0d7fc094ee784a119daaa71206fc9d77482fc35dcc628f469f1c4c6126c4c24"
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"authored\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"a\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:a9cf71c15ba1746296c45676daf9a335f27140360856a7453f778c2396546bb4"
    }
   },
   {
@@ -133,35 +134,18 @@
    "schema": "keyed",
    "yaml": "type: t\nroutes:\n  - to: 'a\"b\\c'\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.routes[{to=\"a\\\"b\\\\c\"}].metric": "implemented",
-    "$.routes[{to=\"a\\\"b\\\\c\"}].to": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "expected_keys": [
-     "$.label",
-     "$.routes[{to=\"a\\\"b\\\\c\"}].metric",
-     "$.routes[{to=\"a\\\"b\\\\c\"}].to",
-     "$.type"
+     "label",
+     "routes",
+     "type"
     ],
-    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"$.label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"a\\\\\\\"b\\\\\\\\c\\\"}].metric\",\"provenance\":\"schema_default\",\"value\":100},{\"capability\":\"implemented\",\"key\":\"$.routes[{to=\\\"a\\\\\\\"b\\\\\\\\c\\\"}].to\",\"provenance\":\"authored\",\"value\":\"a\\\"b\\\\c\"},{\"capability\":\"implemented\",\"key\":\"$.type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
-    "output_digest": "sha256:072187327fd5b78933b3bc65ce16b8d6454e7abd14e30d785b1c7b1ec6884bd6"
-   }
-  },
-  {
-   "id": "refused.empty-list",
-   "schema": "keyed",
-   "yaml": "type: t\nroutes: []\n",
-   "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
-   },
-   "expect": {
-    "refused": [
-     "empty_list",
-     "routes"
-    ]
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"a\\\"b\\\\c\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:a1e97888d0901b33d7c0c96df707837c00181dffcfa60a66e6a6d651df71ef71"
    }
   },
   {
@@ -169,8 +153,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - type\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -184,8 +168,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - zzz\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -199,8 +183,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - routes.via\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -214,8 +198,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - note\n  - note\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -229,8 +213,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - label\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -244,8 +228,8 @@
    "schema": "keyed",
    "yaml": "type: t\nnote: n\nauthored_absent:\n  - note\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -259,8 +243,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent: note\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -274,8 +258,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent: []\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -289,8 +273,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  - 1\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -304,8 +288,8 @@
    "schema": "keyed",
    "yaml": "type: t\nauthored_absent:\n  note: true\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -319,7 +303,7 @@
    "schema": "reserved",
    "yaml": "type: t\n",
    "capabilities": {
-    "$.type": "implemented"
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -333,8 +317,8 @@
    "schema": "keyed",
    "yaml": "type: t\nroutes:\n  - to: a\n  - to: a\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -348,8 +332,8 @@
    "schema": "keyed",
    "yaml": "type: t\nroutes:\n  - via: g\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -363,7 +347,7 @@
    "schema": "with-set",
    "yaml": "type: t\n",
    "capabilities": {
-    "$.type": "implemented"
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -377,7 +361,7 @@
    "schema": "nested",
    "yaml": "type: t\n",
    "capabilities": {
-    "$.type": "implemented"
+    "type": "implemented"
    },
    "expect": {
     "refused": [
@@ -387,34 +371,33 @@
    }
   },
   {
-   "id": "refused.capability-missing-for-an-element-field",
+   "id": "refused.capability-missing-for-a-list-field",
    "schema": "keyed",
    "yaml": "type: t\nroutes:\n  - to: a\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented",
-    "$.routes[{to=\"a\"}].to": "implemented"
+    "label": "implemented",
+    "type": "implemented"
    },
    "expect": {
     "refused": [
      "capability_missing",
-     "$.routes[{to=\"a\"}].metric"
+     "routes"
     ]
    }
   },
   {
-   "id": "refused.capability-for-a-key-that-is-not-materialized",
+   "id": "refused.capability-for-a-field-that-is-not-materialized",
    "schema": "keyed",
    "yaml": "type: t\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "implemented",
-    "$.note": "implemented"
+    "label": "implemented",
+    "type": "implemented",
+    "note": "implemented"
    },
    "expect": {
     "refused": [
      "capability_undeclared",
-     "$.note"
+     "note"
     ]
    }
   },
@@ -423,13 +406,13 @@
    "schema": "keyed",
    "yaml": "type: t\n",
    "capabilities": {
-    "$.label": "implemented",
-    "$.type": "Implemented"
+    "label": "implemented",
+    "type": "Implemented"
    },
    "expect": {
     "refused": [
      "capability_unknown",
-     "$.type"
+     "type"
     ]
    }
   },

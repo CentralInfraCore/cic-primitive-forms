@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -93,8 +94,8 @@ func TestSharedMaterializeKeyedCases(t *testing.T) {
 			t.Errorf("%s: digest %s, want %s", c.ID, got.OutputDigest, c.Expect.OutputDigest)
 		}
 	}
-	if accepted != 6 || refused != 19 || parseRefused != 2 {
-		t.Fatalf("accepted %d refused %d parse_refused %d, want 6, 19 and 2", accepted, refused, parseRefused)
+	if accepted != 7 || refused != 18 || parseRefused != 2 {
+		t.Fatalf("accepted %d refused %d parse_refused %d, want 7, 18 and 2", accepted, refused, parseRefused)
 	}
 }
 
@@ -132,12 +133,13 @@ func TestMaterializeFlatKeepsRefusingAKeyedListAfterTheKeyedEntryPointExists(t *
 	}
 }
 
-// The completeness proof: the key set is derived from the schema and the authored document, so a materializer that loses a field does not lose it from the
-// key set too. For every accepted shared case and every one of its fields: with that field removed after the build, the key set is unchanged and the check
-// refuses with incomplete_object at that key.
-func TestAFieldLostAfterTheBuildIsRefusedAndTheKeySetDoesNotMoveWithIt(t *testing.T) {
+// The completeness proof at three levels: the expected paths are derived from the schema and the authored document, so a materializer that loses something
+// does not lose it from the expectation too. For every accepted shared case and every expected path (a field, an element of a list, a field of an element):
+// with that one thing removed after the build, the expected paths are unchanged and the check refuses with incomplete_object at that path. A removed key
+// component leaves a record with no identity: that is reported at the element, not at the field.
+func TestAThingLostAfterTheBuildIsRefusedAtThatPathAndTheExpectationDoesNotMoveWithIt(t *testing.T) {
 	f := loadKeyed(t)
-	checked := 0
+	checked := map[string]int{}
 	for _, c := range f.Cases {
 		if c.Expect.Projection == "" {
 			continue
@@ -158,16 +160,28 @@ func TestAFieldLostAfterTheBuildIsRefusedAndTheKeySetDoesNotMoveWithIt(t *testin
 		if !slices.Equal(whole.ExpectedKeys, c.Expect.ExpectedKeys) {
 			t.Fatalf("%s: expected keys %v, want %v", c.ID, whole.ExpectedKeys, c.Expect.ExpectedKeys)
 		}
-		for _, key := range whole.ExpectedKeys {
-			_, err := materializeKeyed(doc, compiled.Root, f.AccessKeys, c.Capabilities, func(k string) bool { return k == key })
+		for _, path := range whole.ExpectedPaths {
+			_, err := materializeKeyed(doc, compiled.Root, f.AccessKeys, c.Capabilities, func(p string) bool { return p == path })
 			me, ok := err.(*MaterializeError)
-			if !ok || me.Reason != MaterializeIncomplete || me.Field != key {
-				t.Errorf("%s: field %q removed: got %v", c.ID, key, err)
+			level := "field"
+			switch {
+			case strings.HasSuffix(path, "}]"):
+				level = "element"
+			case strings.Contains(path, "}]."):
+				level = "element field"
 			}
-			checked++
+			want := path
+			if level == "element field" && strings.HasSuffix(path, ".to") { // the key component: the element has no identity any more
+				want = path[:strings.LastIndex(path, "}].")+2]
+				level = "element key"
+			}
+			if !ok || me.Reason != MaterializeIncomplete || me.Field != want {
+				t.Errorf("%s: %s %q removed: got %v, want incomplete_object at %q", c.ID, level, path, err, want)
+			}
+			checked[level]++
 		}
 	}
-	if checked != 28 {
-		t.Fatalf("checked %d removed fields, want 28", checked)
+	if checked["field"] != 21 || checked["element"] != 6 || checked["element field"] != 8 || checked["element key"] != 6 {
+		t.Fatalf("checked %v, want field 21, element 6, element field 8, element key 6", checked)
 	}
 }

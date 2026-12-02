@@ -105,6 +105,9 @@ pub struct Materialized {
     pub fields: Vec<MaterializedField>,
     /// The declared top-level field names, in byte order (see the module comment).
     pub expected_keys: Vec<String>,
+    /// Set by `materialize_keyed` only: every field, every element of a list and every field of an element, as ADR 0006 path texts in byte order, derived
+    /// from the schema and the authored document; what the completeness check compared the built fields to.
+    pub expected_paths: Vec<String>,
     /// The canonical bytes of the projection, as text (they are UTF-8).
     pub projection_json: String,
     /// `sha256:` and the hex digest of the canonical bytes of the projection.
@@ -196,6 +199,7 @@ pub fn materialize_flat(
     Ok(Materialized {
         fields,
         expected_keys,
+        expected_paths: Vec::new(),
         projection_json: String::from_utf8_lossy(&bytes).into_owned(),
         output_digest: canonical_digest(&bytes),
     })

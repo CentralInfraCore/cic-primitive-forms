@@ -92,7 +92,7 @@ fn the_shared_keyed_materialize_cases() {
     }
     assert_eq!(
         (accepted, refused, parse_refused),
-        (6, 19, 2),
+        (7, 18, 2),
         "accepted, refused and parse_refused cases"
     );
 }
