@@ -132,7 +132,7 @@ const ALWAYS_QUOTED: [&str; 17] = [
 /// round trip cannot see is excluded first: control characters (a tab or a newline reads back
 /// fine alone but not in every context) and the strings of `ALWAYS_QUOTED`.
 fn plain_safe(s: &str) -> bool {
-    if ALWAYS_QUOTED.contains(&s) || s.chars().any(char::is_control) {
+    if ALWAYS_QUOTED.contains(&s) || s.chars().any(|c| c.is_control() || is_line_or_bom(c)) {
         return false;
     }
     match crate::parse::parse(s) {
@@ -144,9 +144,10 @@ fn plain_safe(s: &str) -> bool {
     }
 }
 
-/// Whether `c` is U+2028, U+2029 or the byte order mark, which `quoted` writes as `\u` escapes although they are not control characters.
+/// Whether `c` is U+2028, U+2029, the byte order mark, or U+FFFE or U+FFFF, which `quoted` writes as `\u` escapes although they are not control characters.
+/// The last two are not characters a YAML reader accepts literally (its range ends at U+FFFD), but it reads their `\u` escapes.
 fn is_line_or_bom(c: char) -> bool {
-    ['\u{2028}', '\u{2029}', '\u{FEFF}'].contains(&c)
+    ['\u{2028}', '\u{2029}', '\u{FEFF}', '\u{FFFE}', '\u{FFFF}'].contains(&c)
 }
 
 /// `s` as a double-quoted YAML scalar: `"` `\` and newline, carriage return and tab escaped short, any other control character and the characters of

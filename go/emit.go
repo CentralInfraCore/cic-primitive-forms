@@ -145,10 +145,10 @@ func plainSafe(s string) bool {
 	return err == nil && n.Kind == KindStr && n.Str == s
 }
 
-// isLineOrBOM reports whether c is U+2028, U+2029 or the byte order mark, which quoted writes escaped although they are not
-// control characters.
+// isLineOrBOM reports whether c is U+2028, U+2029, the byte order mark, or U+FFFE or U+FFFF, which quoted writes escaped although they are not
+// control characters. The last two are not characters the YAML reader accepts literally (its range ends at U+FFFD), but it reads their \u escapes.
 func isLineOrBOM(c rune) bool {
-	return c == 0x2028 || c == 0x2029 || c == 0xFEFF
+	return c == 0x2028 || c == 0x2029 || c == 0xFEFF || c == 0xFFFE || c == 0xFFFF
 }
 
 // quoted is s as a double-quoted YAML scalar: \" \\ \n \r \t short, other control characters, U+2028, U+2029 and U+FEFF as
