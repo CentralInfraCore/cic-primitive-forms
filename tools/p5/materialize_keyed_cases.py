@@ -52,12 +52,14 @@ def r(to, member):
 
 
 def caps(*keys, **over):
+    """The capability map of the given materialized keys (all implemented), with ``over`` added or overriding."""
     c = {k: "implemented" for k in keys}
     c.update(over)
     return c
 
 
 def f(key, prov, value):
+    """An expected field of the projection: the key, the provenance and the value."""
     return {"key": key, "capability": "implemented", "provenance": prov, "value": value}
 
 
@@ -67,14 +69,17 @@ def absent(key):
 
 
 def ok(id, yaml, capabilities, fields, schema="keyed"):
+    """An accepted case: the materialization must give exactly ``fields``."""
     return {"id": id, "schema": schema, "yaml": yaml, "capabilities": capabilities, "fields": fields}
 
 
 def no(id, yaml, capabilities, reason, field, schema="keyed"):
+    """A refused case: both languages must refuse with ``reason`` for ``field``."""
     return {"id": id, "schema": schema, "yaml": yaml, "capabilities": capabilities, "refused": [reason, field]}
 
 
 def parse_no(id, yaml):
+    """A case the PoC numeric profile refuses at the token, before any materialization."""
     return {"id": id, "schema": "keyed", "yaml": yaml, "capabilities": {}, "parse_refused": True}
 
 
@@ -125,6 +130,7 @@ CASES = [
 
 
 def build():
+    """The whole content of testdata/p5/materialize-keyed.json: each accepted case with its expected keys, canonical projection and digest."""
     cases = []
     for c in CASES:
         c = dict(c)
@@ -147,6 +153,7 @@ def build():
 
 
 def main():
+    """With ``--write`` rewrite the file; otherwise return 1 if the checked-in file differs from ``build()``."""
     text = json.dumps(build(), indent=1, ensure_ascii=False) + "\n"
     if "--write" in sys.argv:
         OUT.write_text(text)
