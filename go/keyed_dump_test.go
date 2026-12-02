@@ -12,6 +12,9 @@ import (
 func TestDumpKeyedReceiptsForTheEngineMeasurement(t *testing.T) {
 	path := os.Getenv("CIC_KEYED_DUMP")
 	if path == "" {
+		if os.Getenv("CIC_ENGINE_REQUIRED") != "" {
+			t.Fatal("CIC_ENGINE_REQUIRED is set and CIC_KEYED_DUMP names no file: the L2 gate does not skip")
+		}
 		t.Skip("CIC_KEYED_DUMP is not set")
 	}
 	f := loadKeyed(t)

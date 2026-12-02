@@ -124,6 +124,9 @@ func evaluate(t *testing.T, bin string, intent, observed map[string]any) (object
 func TestTheKeyedMaterializationOfTheSharedCasesIsEvaluatedByTheRealEngine(t *testing.T) {
 	bin := os.Getenv("CIC_ENGINE_BIN")
 	if bin == "" {
+		if os.Getenv("CIC_ENGINE_REQUIRED") != "" {
+			t.Fatal("CIC_ENGINE_REQUIRED is set and CIC_ENGINE_BIN names no evaluator binary: the L2 gate does not skip")
+		}
 		t.Skip("CIC_ENGINE_BIN names no evaluator binary")
 	}
 	f := loadKeyed(t)

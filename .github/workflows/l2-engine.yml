@@ -1,0 +1,65 @@
+name: l2-engine
+# The L2 acceptance gate (WP-4): the ACTUAL output of the keyed materialization of this repository is the input of the REAL Engine, built here from the
+# Engine commit pinned in testdata/p5/l2-engine-pin.txt. Unlike the unit suite, this gate cannot skip: a missing evaluator binary or dump is a FAILURE
+# (CIC_ENGINE_REQUIRED), and so is a test that was skipped. It measures (1) the evaluator verdicts on the seven accepted shared cases, with the control that a
+# changed element field is seen, and (2) the engine's receipt verifier on the engine-form receipts, with the foreign and altered receipts it must refuse.
+# What the engine does not see (element evidence) is asserted as a blind spot in tools/p5/engine-keyed-go, not claimed. No key, token or credential is used.
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  l2-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: engine
+        run: echo "commit=$(sed -n 's/^commit //p' testdata/p5/l2-engine-pin.txt)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          repository: CentralInfraCore/cic-primitive-engine
+          ref: ${{ steps.engine.outputs.commit }}
+          path: upstream/cic-primitive-engine
+          persist-credentials: false
+      - name: The Engine checkout is the pinned commit
+        run: |
+          set -eu
+          echo "forms  $(git rev-parse HEAD)"
+          echo "engine $(git -C upstream/cic-primitive-engine rev-parse HEAD)"
+          [ "$(git -C upstream/cic-primitive-engine rev-parse HEAD)" = "${{ steps.engine.outputs.commit }}" ]
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: "1.27.2"
+          cache-dependency-path: go/go.sum
+      - name: Build the real evaluator
+        run: |
+          set -eu
+          (cd upstream/cic-primitive-engine/go && CGO_ENABLED=0 go build -trimpath -o "$GITHUB_WORKSPACE/cic-primitive-eval" ./cmd/cic-primitive-eval)
+          test -x cic-primitive-eval
+          ./cic-primitive-eval -version
+      - name: Evaluator verdicts and the dump of the keyed receipts (no skip allowed)
+        working-directory: go
+        env:
+          CIC_ENGINE_REQUIRED: "1"
+        run: |
+          set -eu
+          export CIC_ENGINE_BIN="$GITHUB_WORKSPACE/cic-primitive-eval" CIC_KEYED_DUMP="$GITHUB_WORKSPACE/keyed-dump.jsonl"
+          go test -count=1 -v -run 'TheRealEngine|DumpKeyedReceipts' ./... | tee "$GITHUB_WORKSPACE/l2.log"
+          ! grep -q -- '--- SKIP' "$GITHUB_WORKSPACE/l2.log"
+          grep -q -- '--- PASS: TestTheKeyedMaterializationOfTheSharedCasesIsEvaluatedByTheRealEngine' "$GITHUB_WORKSPACE/l2.log"
+          grep -q -- '--- PASS: TestDumpKeyedReceiptsForTheEngineMeasurement' "$GITHUB_WORKSPACE/l2.log"
+          test "$(wc -l < "$GITHUB_WORKSPACE/keyed-dump.jsonl")" -eq 7
+      - name: The engine receipt verifier on the keyed receipts
+        working-directory: tools/p5/engine-keyed-go
+        run: go run . "$GITHUB_WORKSPACE/keyed-dump.jsonl"
+      - name: The harness itself must fail on a missing evaluator (the gate can fail)
+        working-directory: go
+        env:
+          CIC_ENGINE_REQUIRED: "1"
+        run: |
+          set -u
+          if CIC_ENGINE_BIN= go test -count=1 -run TheRealEngine ./... ; then echo "the L2 test passed without an evaluator"; exit 1; fi
