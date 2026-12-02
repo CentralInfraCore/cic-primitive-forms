@@ -60,9 +60,9 @@ codes:
     trigger: 'Type-strict check of the three-valued inherit key (ADR 0004). Provisional: the normative false-versus-0 semantics is an open upstream decision.'
   PATH_SYNTAX:
     status: stable
-    phases: {path_format: none, path_parse: path_text}
+    phases: {path_format: none, path_of: none, path_parse: path_text}
     meaning: The path text (or a name to be written) is malformed.
-    trigger: Missing root marker, unescaped special character, unclosed selector, bad token, control character; offset is the first character that cannot continue a valid path, or the text length at premature end.
+    trigger: Missing root marker, unescaped special character, unclosed selector, bad token, control character; offset is the first character that cannot continue a valid path, or the text length at premature end. In path_of, a key value that cannot be written as a canonical path component (a control character) is reported; there is no path text, so no offset.
   PATH_BAD_ESCAPE:
     status: stable
     phases: {path_parse: path_text}
@@ -70,9 +70,9 @@ codes:
     trigger: Unknown or truncated escape; offset is the backslash.
   PATH_EMPTY_NAME:
     status: stable
-    phases: {path_format: none, path_parse: path_text}
+    phases: {path_format: none, path_of: none, path_parse: path_text}
     meaning: A field or selector component name is empty.
-    trigger: Offset is the first character after the introducing dot, or the equals sign of an empty component name.
+    trigger: Offset is the first character after the introducing dot, or the equals sign of an empty component name. In path_of, a key value that is the empty string is reported; there is no path text, so no offset.
   PATH_INDEX_SELECTOR:
     status: stable
     phases: {path_parse: path_text}

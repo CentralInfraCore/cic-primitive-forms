@@ -20,7 +20,7 @@ kinds:
   inherit/validate: {run: 21}
   lists/validate: {run: 8}
   paths/path_format: {run: 9}
-  paths/path_of: {run: 18}
+  paths/path_of: {run: 20}
   paths/path_parse: {run: 57}
   paths/path_resolve: {run: 34}
   paths/path_stability: {run: 7}

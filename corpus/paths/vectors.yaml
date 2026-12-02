@@ -9,6 +9,8 @@ status: provisional
 defaults: {adr: ADR-0006, grammar: cic-primitives-73ae469-6a188078}
 trees:
   main: {'a[0]': {scalar: string}, enabled: {scalar: boolean}, interface.name: {scalar: string}, ip: {composite: {addresses: {set: string}, blob: opaque, gateway: {scalar: string}}}, logical_interfaces: {list: {fields: {ip: {composite: {addresses: {set: string}}}, name: {scalar: string}}, key: [name]}}, mtu: {scalar: integer}, nics: {list: {fields: {name: {scalar: string}, subnet: {scalar: string}, zone: {scalar: string}}, key: [name, zone]}}, nëtz: {scalar: string}, value: {scalar: string}, vlans: {list: {choice: [{fields: {ref: {scalar: string}}, key: [ref], name: referenced}, {fields: {vlan_id: {scalar: integer}, vlan_mode: {scalar: string}}, key: [vlan_id], name: inline}]}}, weird\name: {scalar: string}}
+  unwritable-empty: {tags: {list: {fields: {'': {scalar: string}}, key: ['']}}}
+  unwritable-control: {tags: {list: {fields: {"a\x01b": {scalar: string}}, key: ["a\x01b"]}}}
   boolkey: {flags: {list: {fields: {note: {scalar: string}, 'on': {scalar: boolean}}, key: ['on']}}}
   overlap: {items: {list: {choice: [{fields: {k1: {scalar: string}, k2: {scalar: string}, x: {scalar: string}}, key: [k1], name: a}, {fields: {k1: {scalar: string}, k2: {scalar: string}, x: {scalar: string}}, key: [k2], name: b}]}}}
   accessnames: {access: {scalar: string}, ip: {composite: {gateway: {scalar: string}}}}
@@ -790,6 +792,24 @@ cases:
     document: {nics: [{name: nic-0, subnet: s}]}
     at: [nics, 0]
     expect: {errors: [{code: PATH_KEY_MISSING, logical_path: $.nics, phase: path_of, source_location: {state: unavailable}}]}
+    codes_status: stable
+  - id: paths.of-declared-key-name-empty
+    kind: path_of
+    polarity: negative
+    description: a declared key name that is the empty string cannot be written as a path component; a declaration error found before any element is read
+    schema: {synthetic: {tree: unwritable-empty}}
+    document: {tags: [{'': x}]}
+    at: [tags, 0]
+    expect: {errors: [{code: PATH_EMPTY_NAME, logical_path: $.tags, phase: path_of, source_location: {state: unavailable}}]}
+    codes_status: stable
+  - id: paths.of-declared-key-name-control-character
+    kind: path_of
+    polarity: negative
+    description: a declared key name holding a control character cannot be written as a path component; a declaration error found before any element is read
+    schema: {synthetic: {tree: unwritable-control}}
+    document: {tags: [{"a\x01b": x}]}
+    at: [tags, 0]
+    expect: {errors: [{code: PATH_SYNTAX, logical_path: $.tags, phase: path_of, source_location: {state: unavailable}}]}
     codes_status: stable
   - id: paths.of-key-wrong-type
     kind: path_of
