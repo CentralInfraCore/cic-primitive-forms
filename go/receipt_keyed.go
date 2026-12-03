@@ -119,16 +119,14 @@ func evidenceDocument(outputDigest, receiptDigest string, applied []EvidenceEntr
 func expectedElementEvidence(root Shape, authored *Node, a []string) ([]EvidenceEntry, error) {
 	var out []EvidenceEntry
 	for _, f := range root.Fields {
-		if f.Shape.Kind != ShapeDeclaredList || f.Shape.Elements == nil {
-			continue
-		}
+		els := declaredListElements(f.Shape)
 		v := lookup(authored, f.Name)
-		if v == nil {
+		if els == nil || v == nil {
 			continue
 		}
 		for _, rec := range v.Items {
-			c, id, code, _ := identify(rec, f.Shape.Elements, a)
-			if code != "" || c == nil {
+			c, id, code, _ := identify(rec, els, a)
+			if code != "" {
 				continue
 			}
 			for _, cf := range c.Fields {
@@ -252,17 +250,15 @@ func ReceiptKeyedFixture(in SchemaInput, doc *PoCDocument, a []string, capabilit
 
 // receiptOutputDigest is the output_digest member of an engine-form receipt document, "" when the text has none.
 func receiptOutputDigest(document string) string {
-	const key = `"output_digest":"`
-	i := strings.Index(document, key)
-	if i < 0 {
+	_, after, found := strings.Cut(document, `"output_digest":"`)
+	if !found {
 		return ""
 	}
-	rest := document[i+len(key):]
-	j := strings.IndexByte(rest, '"')
-	if j < 0 {
+	value, _, closed := strings.Cut(after, `"`)
+	if !closed {
 		return ""
 	}
-	return rest[:j]
+	return value
 }
 
 // VerifyKeyedReceipt checks the keyed receipt against the object the caller holds (object, made by MaterializeKeyed), the schema (root) and the authored document,

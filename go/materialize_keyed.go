@@ -93,10 +93,9 @@ func MaterializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map
 	return materializeKeyed(doc, root, a, capabilities, nil)
 }
 
-// materializeKeyed is MaterializeKeyed with a seam for the completeness proof: drop, when it is not nil, removes from the built fields every path it accepts
-// (a whole field `$.name`, an element `$.name[{..}]`, or one field of an element `$.name[{..}].field`), after they are built and before the completeness
-// check, which stands for a materializer that loses something. Only the tests give one.
-func materializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map[string]string, drop func(path string) bool) (*Materialized, error) {
+// materializeKeyed is MaterializeKeyed with a seam for the completeness proof: lose, when it is not nil, is given the built fields after they are built and
+// before the completeness check and returns the fields it keeps, which stands for a materializer that loses something. Only the tests give one.
+func materializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map[string]string, lose func([]MaterializedField) []MaterializedField) (*Materialized, error) {
 	if root.Kind != ShapeComposite {
 		return nil, &MaterializeError{MaterializeNotFlat, ""}
 	}
@@ -152,7 +151,7 @@ func materializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map
 			continue // an optional field that is left out: not declared
 		}
 		if f.Shape.Kind != ShapeDeclaredList {
-			if value.Kind == KindMap || value.Kind == KindSeq {
+			if !isScalarNode(value) {
 				return nil, &MaterializeError{MaterializeNotFlat, f.Name}
 			}
 			provenance := provenanceAuthored
@@ -168,8 +167,8 @@ func materializeKeyed(doc *PoCDocument, root Shape, a []string, capabilities map
 		}
 		fields = append(fields, MaterializedField{Key: f.Name, Provenance: provenanceAuthored, Value: list})
 	}
-	if drop != nil {
-		fields = applyDrop(fields, declared, a, drop)
+	if lose != nil {
+		fields = lose(fields)
 	}
 	slices.SortFunc(fields, func(x, y MaterializedField) int { return strings.Compare(x.Key, y.Key) })
 	// what the object must be complete against is derived from the schema and the authored document, not from the fields that were built
@@ -232,7 +231,7 @@ func keyedListValue(value *Node, name string, els *Elements, a []string) (*Node,
 			return nil, &MaterializeError{MaterializeUnsupported, name}
 		}
 		for _, e := range rec.Entries {
-			if e.Value.Kind == KindMap || e.Value.Kind == KindSeq {
+			if !isScalarNode(e.Value) {
 				return nil, &MaterializeError{MaterializeNotFlat, name}
 			}
 		}
@@ -246,53 +245,18 @@ func keyedListValue(value *Node, name string, els *Elements, a []string) (*Node,
 	return out, nil
 }
 
-// applyDrop is the test seam: it removes what drop accepts from the built fields (see materializeKeyed).
-func applyDrop(fields []MaterializedField, declared []NamedShape, a []string, drop func(string) bool) []MaterializedField {
-	var out []MaterializedField
-	for _, f := range fields {
-		top := logicalPath([]seg{{field: f.Key}})
-		if drop(top) {
-			continue
-		}
-		i := slices.IndexFunc(declared, func(d NamedShape) bool { return d.Name == f.Key })
-		if f.Value != nil && f.Value.Kind == KindSeq && i >= 0 && declared[i].Shape.Elements != nil {
-			list := &Node{Kind: KindSeq}
-			for _, rec := range f.Value.Items {
-				_, id, code, _ := identify(rec, declared[i].Shape.Elements, a)
-				if code != "" {
-					list.Items = append(list.Items, rec)
-					continue
-				}
-				if drop(logicalPath([]seg{{field: f.Key}, {item: id, isItem: true}})) {
-					continue
-				}
-				kept := &Node{Kind: KindMap}
-				for _, e := range rec.Entries {
-					if !drop(logicalPath([]seg{{field: f.Key}, {item: id, isItem: true}, {field: e.Key}})) {
-						kept.Entries = append(kept.Entries, e)
-					}
-				}
-				list.Items = append(list.Items, kept)
-			}
-			f.Value = list
-		}
-		out = append(out, f)
-	}
-	return out
-}
-
 // builtKeyedPaths walks the built fields as expectedKeyedPaths walks the authored document: every field, every element of a list, every field of an element,
 // as ADR 0006 path texts in byte order. A record that has no identity (a key component was lost) is a path no expectation holds, and it is written so that it sorts after every real element path, so the comparison reports the element the expectation has and the built list does not.
 func builtKeyedPaths(fields []MaterializedField, declared []NamedShape, a []string) []string {
 	var paths []string
 	for _, f := range fields {
 		paths = append(paths, logicalPath([]seg{{field: f.Key}}))
-		i := slices.IndexFunc(declared, func(d NamedShape) bool { return d.Name == f.Key })
-		if f.Value == nil || f.Value.Kind != KindSeq || i < 0 || declared[i].Shape.Elements == nil {
+		els := listElements(declared, f.Key)
+		if els == nil || f.Value == nil { // a list the author declared absent has no value
 			continue
 		}
 		for n, rec := range f.Value.Items {
-			_, id, code, _ := identify(rec, declared[i].Shape.Elements, a)
+			_, id, code, _ := identify(rec, els, a)
 			if code != "" {
 				paths = append(paths, logicalPath([]seg{{field: f.Key}})+"[~unidentified:"+strconv.Itoa(n)+"]")
 				continue
@@ -305,6 +269,27 @@ func builtKeyedPaths(fields []MaterializedField, declared []NamedShape, a []stri
 	}
 	slices.Sort(paths)
 	return slices.Compact(paths)
+}
+
+// isScalarNode reports whether a value is a scalar position's value: neither a mapping nor a sequence.
+func isScalarNode(n *Node) bool { return n.Kind != KindMap && n.Kind != KindSeq }
+
+// declaredListElements is the element description of a declared list, nil for any other shape.
+func declaredListElements(sh Shape) *Elements {
+	if sh.Kind != ShapeDeclaredList {
+		return nil
+	}
+	return sh.Elements
+}
+
+// listElements is the element description of the declared list that is called name, nil when the field is not a declared list.
+func listElements(declared []NamedShape, name string) *Elements {
+	for _, d := range declared {
+		if d.Name == name {
+			return declaredListElements(d.Shape)
+		}
+	}
+	return nil
 }
 
 // listElementsAreScalar reports whether every field of every case of a declared list is a scalar position.
@@ -387,13 +372,13 @@ func expectedKeyedPaths(declared []NamedShape, authored *Node, marked []string, 
 			}
 			continue
 		}
-		if v == nil || f.Shape.Elements == nil {
+		if v == nil {
 			continue
 		}
 		add([]seg{{field: f.Name}})
 		for _, rec := range v.Items {
 			c, id, code, _ := identify(rec, f.Shape.Elements, a)
-			if code != "" || c == nil {
+			if code != "" {
 				continue
 			}
 			add([]seg{{field: f.Name}, {item: id, isItem: true}})
@@ -410,21 +395,16 @@ func expectedKeyedPaths(declared []NamedShape, authored *Node, marked []string, 
 
 // firstDifference is the smallest key that is in one of the two sorted key sets and not in the other.
 func firstDifference(x, y []string) (string, bool) {
-	i, j := 0, 0
-	for i < len(x) || j < len(y) {
-		switch {
-		case i == len(x):
-			return y[j], true
-		case j == len(y):
-			return x[i], true
-		case x[i] == y[j]:
-			i++
-			j++
-		case x[i] < y[j]:
-			return x[i], true
-		default:
-			return y[j], true
+	for i := 0; i < len(x) && i < len(y); i++ {
+		if x[i] != y[i] {
+			return min(x[i], y[i]), true
 		}
+	}
+	switch {
+	case len(x) > len(y):
+		return x[len(y)], true
+	case len(y) > len(x):
+		return y[len(x)], true
 	}
 	return "", false
 }

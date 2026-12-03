@@ -161,7 +161,7 @@ func TestAThingLostAfterTheBuildIsRefusedAtThatPathAndTheExpectationDoesNotMoveW
 			t.Fatalf("%s: expected keys %v, want %v", c.ID, whole.ExpectedKeys, c.Expect.ExpectedKeys)
 		}
 		for _, path := range whole.ExpectedPaths {
-			_, err := materializeKeyed(doc, compiled.Root, f.AccessKeys, c.Capabilities, func(p string) bool { return p == path })
+			_, err := materializeKeyed(doc, compiled.Root, f.AccessKeys, c.Capabilities, losing(compiled.Root.Fields, f.AccessKeys, func(p string) bool { return p == path }))
 			me, ok := err.(*MaterializeError)
 			level := "field"
 			switch {
@@ -183,5 +183,42 @@ func TestAThingLostAfterTheBuildIsRefusedAtThatPathAndTheExpectationDoesNotMoveW
 	}
 	if checked["field"] != 21 || checked["element"] != 6 || checked["element field"] != 8 || checked["element key"] != 6 {
 		t.Fatalf("checked %v, want field 21, element 6, element field 8, element key 6", checked)
+	}
+}
+
+// losing is the test seam of the completeness proof: it gives materializeKeyed a hook that removes from the built fields what drop accepts (a whole field
+// `$.name`, an element `$.name[{..}]`, or one field of an element `$.name[{..}].field`), which stands for a materializer that loses something.
+func losing(declared []NamedShape, a []string, drop func(string) bool) func([]MaterializedField) []MaterializedField {
+	return func(fields []MaterializedField) []MaterializedField {
+		var out []MaterializedField
+		for _, f := range fields {
+			if drop(logicalPath([]seg{{field: f.Key}})) {
+				continue
+			}
+			els := listElements(declared, f.Key)
+			if f.Value != nil && f.Value.Kind == KindSeq && els != nil {
+				list := &Node{Kind: KindSeq}
+				for _, rec := range f.Value.Items {
+					_, id, code, _ := identify(rec, els, a)
+					if code != "" {
+						list.Items = append(list.Items, rec)
+						continue
+					}
+					if drop(logicalPath([]seg{{field: f.Key}, {item: id, isItem: true}})) {
+						continue
+					}
+					kept := &Node{Kind: KindMap}
+					for _, e := range rec.Entries {
+						if !drop(logicalPath([]seg{{field: f.Key}, {item: id, isItem: true}, {field: e.Key}})) {
+							kept.Entries = append(kept.Entries, e)
+						}
+					}
+					list.Items = append(list.Items, kept)
+				}
+				f.Value = list
+			}
+			out = append(out, f)
+		}
+		return out
 	}
 }
