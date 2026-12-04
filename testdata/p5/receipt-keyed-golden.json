@@ -1,0 +1,37 @@
+{
+  "keyed.authored-absent-is-present-without-a-value": [
+    "sha256:a9d3fb6b424f5134e17c7e6aad2f996323fd2481f9bd300fd3d9f90b97e17eb5",
+    "sha256:4030ec8dac75e13b2bfb6c9d45310c081aff14c910f7ff2c9449d3779b47077c",
+    "sha256:fd9ff10a4fa8716dcc6f1407529b69158793a198f8f99c3cd14bdb863e146074"
+  ],
+  "keyed.explicit-empty-list-is-a-field-with-no-elements": [
+    "sha256:515c17b1770e04f2a8786e35a824f3148eb4d89dc2f6d88b36c3cf11eca48e7d",
+    "sha256:383bad40e37ad2d12e40ee60761166bb0d56b40c31b4892ced0061c4d25b3ec9",
+    "sha256:46fcce88e19386b9e60c7734ad34eec75ff2746518ad659d96bc5468ef94e6cc"
+  ],
+  "keyed.key-with-a-quote-and-a-backslash": [
+    "sha256:42568e9446c2ea24568442283bcd1826d9ee4d6637738e4cc05932b5279b1d05",
+    "sha256:dd4c863669d2b8e2a7e903449d934426cf5668fe3edf19636db4068ef308e304",
+    "sha256:a1e97888d0901b33d7c0c96df707837c00181dffcfa60a66e6a6d651df71ef71"
+  ],
+  "keyed.list-element-order-does-not-matter": [
+    "sha256:f999ebc11d7ab2f50794d1980d11e35ecef8e86ed94312efee09dbc2df9193fb",
+    "sha256:b44d2afa919bbfe9914f4af139981a3327ae1f5afb58884f0ae028a88a8f430e",
+    "sha256:2e5bd1dd1cd0a0b4c17ba5ca68f8f45d657b40824b65f287ae8ac01af9c3db82"
+  ],
+  "keyed.list-two-elements": [
+    "sha256:937f0859d42990bf6b7cf294f00830995c1af530295e524eb666461b67c366c0",
+    "sha256:cb7661d9ddf1bef0b0ca882d8e6d76ed8d4a6ba1694d4834b54687be213300e2",
+    "sha256:2e5bd1dd1cd0a0b4c17ba5ca68f8f45d657b40824b65f287ae8ac01af9c3db82"
+  ],
+  "keyed.minimal-omits-the-optional-fields-with-no-default": [
+    "sha256:aa56523f0024641790d3b59653c9783d144ab714f27d2caee817a4ad1c78b331",
+    "sha256:40df93ad399c6f64acc55f5a703091f6f8cfb25bc8d80763831cd305e9f9de0c",
+    "sha256:3799f54ca0eaae27d81378a46dc601757f79e7cef7de70187cfbaec22e347ed9"
+  ],
+  "keyed.written-equal-to-default-is-authored": [
+    "sha256:9c704d9fd7468b157ff97041322537f679d9372b3758364e726cff2083bee723",
+    "sha256:a41215ec125192abdde7c34567446e08bc3fc32f88537cc1c840f637051fee2b",
+    "sha256:a9cf71c15ba1746296c45676daf9a335f27140360856a7453f778c2396546bb4"
+  ]
+}

@@ -114,12 +114,12 @@ fuzz_target!(|data: &[u8]| {
                 match written.get(name.as_str()) {
                     Some(v) => {
                         assert_eq!(field.provenance, "authored", "{name:?} {text:?}");
-                        assert!(field.value.same(v), "an authored value was changed {name:?} {text:?}");
+                        assert!(field.value.as_ref().expect("a flat field has a value").same(v), "an authored value was changed {name:?} {text:?}");
                     }
                     None => {
                         assert_eq!(field.provenance, "schema_default", "{name:?} {text:?}");
                         let want = &shape.default.as_ref().expect("a field the document leaves out has a default").0;
-                        assert!(field.value.same(want), "a default was changed {name:?} {text:?}");
+                        assert!(field.value.as_ref().expect("a flat field has a value").same(want), "a default was changed {name:?} {text:?}");
                     }
                 }
             }

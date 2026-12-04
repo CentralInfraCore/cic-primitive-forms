@@ -1,0 +1,6 @@
+# The cic-primitive-engine commit that the L2 gate (.github/workflows/l2-engine.yml) builds the REAL evaluator and runs the engine receipt verifier from.
+# It is the head of the unmerged integration branch integration/wp3-acceptance (cic-primitive-engine PR #73), by owner decision; the same commit the
+# Relay gate engine-cross-repo-v2 pins. Moving it is a reviewed change to this file followed by a fresh run of the gate. It is NOT the production pin
+# (testdata/p5/engine-pin.txt), which is untouched.
+repo CentralInfraCore/cic-primitive-engine
+commit 109d3e2b57b7b21bef3c5e29e2f2335e422b9860

@@ -22,6 +22,7 @@ pub mod error;
 pub mod expand;
 pub mod listitem;
 pub mod materialize;
+pub mod materialize_keyed;
 pub mod node;
 pub mod normalize;
 pub mod numeric_profile;
@@ -31,6 +32,7 @@ pub mod pathtext;
 pub mod policy;
 pub mod policyresolution;
 pub mod receipt;
+mod receipt_keyed;
 pub mod recognize;
 pub mod resolve;
 pub(crate) mod role;
@@ -74,6 +76,12 @@ pub use materialize::{
     MATERIALIZE_NO_DOCUMENT, MATERIALIZE_OMITTED_OPTIONAL, MATERIALIZE_SET,
     MATERIALIZE_UNSUPPORTED,
 };
+pub use materialize_keyed::{
+    materialize_keyed, parse_poc_document, PoCDocument, AUTHORED_ABSENT_MARKER,
+    MATERIALIZE_ABSENT_AND_VALUE, MATERIALIZE_ABSENT_DEFAULTED, MATERIALIZE_ABSENT_DUPLICATE,
+    MATERIALIZE_ABSENT_MANDATORY, MATERIALIZE_ABSENT_SYNTAX, MATERIALIZE_ABSENT_UNKNOWN,
+    MATERIALIZE_INCOMPLETE, MATERIALIZE_RESERVED_NAME,
+};
 pub use node::{Entry, Node, Pos, Value};
 pub use normalize::{denormalize, normalize, renormalize, NormalizationResult};
 pub use numeric_profile::{
@@ -92,6 +100,11 @@ pub use receipt::{
     receipt_flat_fixture, EngineIdentity, FlatReceipt, ReceiptError, ReleaseFixture,
     RECEIPT_ENGINE_FIELD, RECEIPT_PATH_NOT_ONE_SEGMENT, RECEIPT_RELEASE_FIELD,
     RECEIPT_SCHEMA_VERSION_EMPTY,
+};
+pub use receipt_keyed::{
+    receipt_keyed_fixture, verify_keyed_receipt, ElementEvidence, EvidenceEntry, KeyedReceipt,
+    KeyedReceiptError, EVIDENCE_DIGEST, EVIDENCE_EXTRA, EVIDENCE_MISSING, EVIDENCE_OBJECT,
+    EVIDENCE_ORDER, EVIDENCE_RECEIPT, EVIDENCE_RECEIPT_OBJECT, EVIDENCE_VALUE,
 };
 pub use recognize::{recognize, Class, Outcome, Position};
 pub use resolve::{

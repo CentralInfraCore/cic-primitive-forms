@@ -1,0 +1,438 @@
+{
+ "grammar": "cic-primitives-73ae469-6a188078",
+ "access_keys": [
+  "value",
+  "access",
+  "modify",
+  "inherit",
+  "default_injection",
+  "conformance"
+ ],
+ "schemas": {
+  "keyed": "spec:\n  identity:\n    atomic_ref: \"cic:core:Identity@v0.2.0\"\n    kind: Demo\n    namespace: \"cic:demo\"\n    version: v1.0.0\n  config_surface:\n    aggregate_ref: \"cic:core:ConfigSurface@v0.2.0\"\n    nodes:\n      - name: type\n        shape_type: scalar\n        scalar_type: string\n        mandatory: true\n      - name: note\n        shape_type: scalar\n        scalar_type: string\n        optional: true\n      - name: label\n        shape_type: scalar\n        scalar_type: string\n        optional: true\n        default: x\n      - name: routes\n        shape_type: collection\n        collection_variant: list\n        optional: true\n        item_fields:\n          - name: to\n            shape_type: scalar\n            scalar_type: string\n            role: key\n          - name: via\n            shape_type: scalar\n            scalar_type: string\n            optional: true\n          - name: metric\n            shape_type: scalar\n            scalar_type: integer\n            optional: true\n            default: 100\n",
+  "reserved": "spec:\n  identity:\n    atomic_ref: \"cic:core:Identity@v0.2.0\"\n    kind: Demo\n    namespace: \"cic:demo\"\n    version: v1.0.0\n  config_surface:\n    aggregate_ref: \"cic:core:ConfigSurface@v0.2.0\"\n    nodes:\n      - name: type\n        shape_type: scalar\n        scalar_type: string\n        mandatory: true\n      - name: authored_absent\n        shape_type: scalar\n        scalar_type: string\n        optional: true\n",
+  "with-set": "spec:\n  identity:\n    atomic_ref: \"cic:core:Identity@v0.2.0\"\n    kind: Demo\n    namespace: \"cic:demo\"\n    version: v1.0.0\n  config_surface:\n    aggregate_ref: \"cic:core:ConfigSurface@v0.2.0\"\n    nodes:\n      - name: type\n        shape_type: scalar\n        scalar_type: string\n        mandatory: true\n      - name: tags\n        shape_type: collection\n        collection_variant: set\n        item_scalar_type: string\n        optional: true\n",
+  "nested": "spec:\n  identity:\n    atomic_ref: \"cic:core:Identity@v0.2.0\"\n    kind: Demo\n    namespace: \"cic:demo\"\n    version: v1.0.0\n  config_surface:\n    aggregate_ref: \"cic:core:ConfigSurface@v0.2.0\"\n    nodes:\n      - name: type\n        shape_type: scalar\n        scalar_type: string\n        mandatory: true\n      - name: ip\n        shape_type: composite\n        optional: true\n        fields:\n          - name: gateway\n            shape_type: scalar\n            scalar_type: string\n            mandatory: true\n"
+ },
+ "cases": [
+  {
+   "id": "keyed.minimal-omits-the-optional-fields-with-no-default",
+   "schema": "keyed",
+   "yaml": "type: t\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:3799f54ca0eaae27d81378a46dc601757f79e7cef7de70187cfbaec22e347ed9"
+   }
+  },
+  {
+   "id": "keyed.list-two-elements",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: 10.0.0.0/8\n    via: g\n  - to: 192.168.0.0/16\n",
+   "capabilities": {
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"10.0.0.0/8\",\"via\":\"g\"},{\"metric\":100,\"to\":\"192.168.0.0/16\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:2e5bd1dd1cd0a0b4c17ba5ca68f8f45d657b40824b65f287ae8ac01af9c3db82"
+   }
+  },
+  {
+   "id": "keyed.list-element-order-does-not-matter",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: 192.168.0.0/16\n  - to: 10.0.0.0/8\n    via: g\n",
+   "capabilities": {
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"10.0.0.0/8\",\"via\":\"g\"},{\"metric\":100,\"to\":\"192.168.0.0/16\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:2e5bd1dd1cd0a0b4c17ba5ca68f8f45d657b40824b65f287ae8ac01af9c3db82"
+   }
+  },
+  {
+   "id": "keyed.authored-absent-is-present-without-a-value",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - note\n  - routes\n",
+   "capabilities": {
+    "label": "implemented",
+    "note": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "note",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"note\",\"provenance\":\"authored\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\"},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:fd9ff10a4fa8716dcc6f1407529b69158793a198f8f99c3cd14bdb863e146074"
+   }
+  },
+  {
+   "id": "keyed.explicit-empty-list-is-a-field-with-no-elements",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes: []\n",
+   "capabilities": {
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:46fcce88e19386b9e60c7734ad34eec75ff2746518ad659d96bc5468ef94e6cc"
+   }
+  },
+  {
+   "id": "keyed.written-equal-to-default-is-authored",
+   "schema": "keyed",
+   "yaml": "type: t\nlabel: x\nroutes:\n  - to: a\n    metric: 100\n",
+   "capabilities": {
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"authored\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"a\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:a9cf71c15ba1746296c45676daf9a335f27140360856a7453f778c2396546bb4"
+   }
+  },
+  {
+   "id": "keyed.key-with-a-quote-and-a-backslash",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: 'a\"b\\c'\n",
+   "capabilities": {
+    "label": "implemented",
+    "routes": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "expected_keys": [
+     "label",
+     "routes",
+     "type"
+    ],
+    "projection": "{\"fields\":[{\"capability\":\"implemented\",\"key\":\"label\",\"provenance\":\"schema_default\",\"value\":\"x\"},{\"capability\":\"implemented\",\"key\":\"routes\",\"provenance\":\"authored\",\"value\":[{\"metric\":100,\"to\":\"a\\\"b\\\\c\"}]},{\"capability\":\"implemented\",\"key\":\"type\",\"provenance\":\"authored\",\"value\":\"t\"}]}",
+    "output_digest": "sha256:a1e97888d0901b33d7c0c96df707837c00181dffcfa60a66e6a6d651df71ef71"
+   }
+  },
+  {
+   "id": "refused.authored-absent-mandatory-field",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - type\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_mandatory",
+     "type"
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-unknown-field",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - zzz\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_unknown",
+     "zzz"
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-nested-name-is-unknown",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - routes.via\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_unknown",
+     "routes.via"
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-duplicate",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - note\n  - note\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_duplicate",
+     "note"
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-defaulted-field",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - label\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_defaulted",
+     "label"
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-and-value",
+   "schema": "keyed",
+   "yaml": "type: t\nnote: n\nauthored_absent:\n  - note\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_and_value",
+     "note"
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-not-a-sequence",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent: note\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_syntax",
+     ""
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-empty-sequence",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent: []\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_syntax",
+     ""
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-item-not-a-string",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  - 1\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_syntax",
+     ""
+    ]
+   }
+  },
+  {
+   "id": "refused.authored-absent-mapping",
+   "schema": "keyed",
+   "yaml": "type: t\nauthored_absent:\n  note: true\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "authored_absent_syntax",
+     ""
+    ]
+   }
+  },
+  {
+   "id": "refused.schema-declares-the-reserved-name",
+   "schema": "reserved",
+   "yaml": "type: t\n",
+   "capabilities": {
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "reserved_name",
+     "authored_absent"
+    ]
+   }
+  },
+  {
+   "id": "refused.duplicate-element-identity",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: a\n  - to: a\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "invalid_document",
+     ""
+    ]
+   }
+  },
+  {
+   "id": "refused.element-without-its-key",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - via: g\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "invalid_document",
+     ""
+    ]
+   }
+  },
+  {
+   "id": "refused.plain-set-schema",
+   "schema": "with-set",
+   "yaml": "type: t\n",
+   "capabilities": {
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "set",
+     "tags"
+    ]
+   }
+  },
+  {
+   "id": "refused.composite-schema",
+   "schema": "nested",
+   "yaml": "type: t\n",
+   "capabilities": {
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "not_flat",
+     "ip"
+    ]
+   }
+  },
+  {
+   "id": "refused.capability-missing-for-a-list-field",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: a\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "capability_missing",
+     "routes"
+    ]
+   }
+  },
+  {
+   "id": "refused.capability-for-a-field-that-is-not-materialized",
+   "schema": "keyed",
+   "yaml": "type: t\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "implemented",
+    "note": "implemented"
+   },
+   "expect": {
+    "refused": [
+     "capability_undeclared",
+     "note"
+    ]
+   }
+  },
+  {
+   "id": "refused.capability-unknown-spelling",
+   "schema": "keyed",
+   "yaml": "type: t\n",
+   "capabilities": {
+    "label": "implemented",
+    "type": "Implemented"
+   },
+   "expect": {
+    "refused": [
+     "capability_unknown",
+     "type"
+    ]
+   }
+  },
+  {
+   "id": "refused.numeric-profile-plus-sign-is-refused-at-the-token",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: a\n    metric: +5\n",
+   "capabilities": {},
+   "expect": {
+    "parse_refused": true
+   }
+  },
+  {
+   "id": "refused.numeric-profile-beyond-2-53",
+   "schema": "keyed",
+   "yaml": "type: t\nroutes:\n  - to: a\n    metric: 9007199254740992\n",
+   "capabilities": {},
+   "expect": {
+    "parse_refused": true
+   }
+  }
+ ]
+}
