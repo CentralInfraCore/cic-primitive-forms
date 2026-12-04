@@ -77,6 +77,8 @@ const (
 	// ErrSchema is a pinned schema that CompileSchema refused: a structure outside ADR 0002 or a
 	// Shape feature this slice does not process. Its code is SchemaCode; the Detail names the node.
 	ErrSchema
+	// ErrProfile is a number that the PoC numeric profile refuses (E_NUMERIC_PROFILE, numericprofile.go); refused as written, never converted.
+	ErrProfile
 )
 
 // Error is the failure of an operation of this package: a contract response (ErrContract, with its violations) or one of the
@@ -100,7 +102,7 @@ type SchemaProblem struct {
 }
 
 // Code is the stable code of the error. A contract response reports its first violation's code;
-// ErrUnsupported, ErrSyntax and ErrLimit report a fixed code outside the registry of corpus/codes.yaml;
+// ErrUnsupported, ErrSyntax, ErrLimit and ErrProfile report a fixed code outside the registry of corpus/codes.yaml;
 // ErrBinding reports the upstream contract's code (BindingCode) and ErrSchema its first problem's (SchemaCode).
 func (e *Error) Code() string {
 	switch e.Kind {
@@ -114,6 +116,8 @@ func (e *Error) Code() string {
 		return e.SchemaCode
 	case ErrSyntax:
 		return "YAML_SYNTAX"
+	case ErrProfile:
+		return NumericProfileCode
 	default:
 		return "LIMIT_EXCEEDED"
 	}

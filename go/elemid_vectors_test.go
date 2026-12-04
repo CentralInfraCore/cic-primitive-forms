@@ -39,7 +39,6 @@ type elemidKey struct {
 var elemidKnownDivergence = map[string]string{
 	"N07": "the Forms parse refuses a float (UNSUPPORTED_SYNTAX) before an identity is asked for; the Engine refuses with PATH_KEY_TYPE. Both refuse, the code differs",
 	"N08": "as N07, for 100.5",
-	"N12": "WP-4b: the cic-poc-numeric/1 profile (2^53 boundary) is not applied by the Forms; the identity is built",
 	"N13": "the Forms parse refuses an integer beyond int64 (UNSUPPORTED_SYNTAX); the Engine refuses with E_NUMERIC_PROFILE. Both refuse, the code differs",
 }
 
@@ -144,18 +143,24 @@ func evRunForms(v elemidVector, order []int) evOutcome {
 	best, bestPhase := "", 1<<30
 	for i := range items {
 		p, err := forms.PathOf(doc, shape, accessKeys, []forms.Step{{Field: "tags"}, {Index: i, IsIndex: true}})
+		code := ""
 		if err == nil {
-			out.ids[i] = strings.TrimPrefix(p, "$.tags")
-			continue
-		}
-		code := "ERR:" + err.Error()
-		var fe *forms.Error
-		if errors.As(err, &fe) {
-			switch {
-			case fe.Kind == forms.ErrUnsupported:
-				code = "UNSUPPORTED_SYNTAX"
-			case len(fe.Violations) > 0:
-				code = fe.Violations[0].Code
+			// the PoC numeric profile (cic-poc-numeric/1) is phase 7 of the Engine's order: after the key checks, before the duplicate check
+			if perr := forms.CheckNumericProfile(items[i]); perr == nil {
+				out.ids[i] = strings.TrimPrefix(p, "$.tags")
+				continue
+			}
+			code = forms.NumericProfileCode
+		} else {
+			code = "ERR:" + err.Error()
+			var fe *forms.Error
+			if errors.As(err, &fe) {
+				switch {
+				case fe.Kind == forms.ErrUnsupported:
+					code = "UNSUPPORTED_SYNTAX"
+				case len(fe.Violations) > 0:
+					code = fe.Violations[0].Code
+				}
 			}
 		}
 		ph, known := elemidPhase[code]

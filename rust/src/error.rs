@@ -90,6 +90,8 @@ pub enum Error {
     /// A pinned schema that `compile_schema` refused: a structure outside ADR 0002 or a Shape feature
     /// this slice does not process. Non-empty; the code is the first problem's.
     Schema(Vec<SchemaProblem>),
+    /// A number that the PoC numeric profile refuses (`E_NUMERIC_PROFILE`, `numeric_profile.rs`): refused as written, never converted.
+    Profile(String),
 }
 
 /// One refusal of a schema: a code and the canonical path of the schema node. The detail is
@@ -113,6 +115,7 @@ impl Error {
             Error::Limit(_) => "LIMIT_EXCEEDED",
             Error::Binding(code) => code,
             Error::Schema(problems) => problems[0].code,
+            Error::Profile(_) => crate::numeric_profile::NUMERIC_PROFILE_CODE,
         }
     }
 }

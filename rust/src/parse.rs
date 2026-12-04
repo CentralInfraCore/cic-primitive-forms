@@ -54,6 +54,21 @@ pub fn parse(text: &str) -> Result<Node, Error> {
 /// [`Error::Syntax`] when the YAML library rejects the text, [`Error::Limit`] when a limit
 /// is exceeded.
 pub fn parse_with(text: &str, limits: Limits) -> Result<Node, Error> {
+    parse_inner(text, limits, false)
+}
+
+/// Parses one YAML document as [`parse`] does, and refuses under the PoC numeric profile (`numeric_profile.rs`) every plain number written in a way
+/// the profile does not accept. The check is on the scalar's own text, before it is converted. A quoted scalar is a string, and a mapping key is its text:
+/// neither is a number.
+///
+/// # Errors
+/// [`Error::Profile`] for a refused number, and the errors of [`parse_with`] otherwise.
+pub fn parse_poc(text: &str) -> Result<Node, Error> {
+    parse_inner(text, Limits::default(), true)
+}
+
+/// [`parse_with`] with the PoC numeric profile switched on or off.
+fn parse_inner(text: &str, limits: Limits, profile: bool) -> Result<Node, Error> {
     if text.len() > limits.max_bytes {
         return Err(Error::Limit(format!(
             "input is {} bytes, the limit is {}",
@@ -73,12 +88,18 @@ pub fn parse_with(text: &str, limits: Limits) -> Result<Node, Error> {
         )));
     }
     prescan(body)?;
-    read(body, bom_len, limits)
+    read_with(body, bom_len, limits, profile)
 }
 
 /// The tree of a text that `prescan` let through. A function of its own so a test can feed it
 /// what `prescan` refuses and reach the checks behind it.
+#[cfg(test)]
 fn read(body: &str, bom_len: usize, limits: Limits) -> Result<Node, Error> {
+    read_with(body, bom_len, limits, false)
+}
+
+/// [`read`] with the PoC numeric profile switched on or off.
+fn read_with(body: &str, bom_len: usize, limits: Limits, profile: bool) -> Result<Node, Error> {
     let table = Table::new(body, bom_len);
     let ends_with_break = body.ends_with(['\n', '\r']);
 
@@ -105,6 +126,7 @@ fn read(body: &str, bom_len: usize, limits: Limits) -> Result<Node, Error> {
             nodes: &mut nodes,
             deferred: &mut deferred,
             limits,
+            profile,
             ends_with_break,
             table: &table,
         };
@@ -130,6 +152,8 @@ struct State<'a, 'b> {
     nodes: &'a mut usize,
     deferred: &'a mut Option<Error>,
     limits: Limits,
+    /// A plain number is checked against the PoC numeric profile, on its own text, before it is converted.
+    profile: bool,
     ends_with_break: bool,
     table: &'a Table<'b>,
 }
@@ -211,6 +235,12 @@ impl State<'_, '_> {
                     }
                 }
                 let v = if plain {
+                    if self.profile
+                        && looks_numeric(&value)
+                        && !crate::numeric_profile::numeric_profile_token(&value)
+                    {
+                        self.defer(crate::numeric_profile::profile_error(&value));
+                    }
                     resolve_plain(&value).unwrap_or_else(|e| {
                         self.defer(e);
                         Value::Null
@@ -732,6 +762,12 @@ fn resolve_plain(s: &str) -> Result<Value, Error> {
     Ok(Value::Str(s.to_string()))
 }
 
+/// Whether the plain scalar `s` is spelled like a number the general model reads or refuses as a number: a decimal integer, a float or a hexadecimal or
+/// octal spelling.
+fn looks_numeric(s: &str) -> bool {
+    decimal_digits(s).is_some() || is_float_like(s) || is_radix_number(s)
+}
+
 /// The digits of `[+-]?[0-9]+`, if `s` is exactly that.
 fn decimal_digits(s: &str) -> Option<&str> {
     let digits = s.strip_prefix(['+', '-']).unwrap_or(s);
@@ -855,6 +891,7 @@ mod tests {
             nodes: &mut nodes,
             deferred: &mut deferred,
             limits: Limits::default(),
+            profile: false,
             ends_with_break: true,
             table: &table,
         };
@@ -888,6 +925,7 @@ mod tests {
                 nodes: &mut nodes,
                 deferred: &mut deferred,
                 limits: Limits::default(),
+                profile: false,
                 ends_with_break: true,
                 table: &table,
             };

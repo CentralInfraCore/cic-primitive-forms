@@ -45,6 +45,11 @@ func Parse(text string) (*Node, error) {
 //
 // The error, when not nil, is an *Error.
 func ParseWith(text string, limits Limits) (*Node, error) {
+	return parseWith(text, limits, false)
+}
+
+// parseWith is ParseWith with the PoC numeric profile (numericprofile.go) switched on or off.
+func parseWith(text string, limits Limits, profile bool) (*Node, error) {
 	if len(text) > limits.MaxBytes {
 		return nil, limit("input is %d bytes, the limit is %d", len(text), limits.MaxBytes)
 	}
@@ -60,12 +65,12 @@ func ParseWith(text string, limits Limits) (*Node, error) {
 	if err := prescan(body); err != nil {
 		return nil, err
 	}
-	return read(body, bomLen, limits)
+	return readWith(body, bomLen, limits, profile)
 }
 
-// read is the tree of a text that prescan let through. A function of its own so a test can feed
-// it what prescan refuses and reach the checks behind it.
-func read(body string, bomLen int, limits Limits) (*Node, error) {
+// readWith is the tree of a text that prescan let through, with the PoC numeric profile (numericprofile.go) switched on or off. A function of
+// its own so a test can feed it what prescan refuses and reach the checks behind it.
+func readWith(body string, bomLen int, limits Limits, profile bool) (*Node, error) {
 	dec := yaml.NewDecoder(strings.NewReader(body))
 	var doc yaml.Node
 	if err := dec.Decode(&doc); err != nil {
@@ -81,7 +86,7 @@ func read(body string, bomLen int, limits Limits) (*Node, error) {
 	case !errors.Is(err, io.EOF):
 		return nil, &Error{Kind: ErrSyntax, Detail: err.Error()}
 	}
-	w := &walker{table: newTable(body, bomLen), limits: limits, endsWithBreak: strings.HasSuffix(body, "\n") || strings.HasSuffix(body, "\r")}
+	w := &walker{table: newTable(body, bomLen), limits: limits, profile: profile, endsWithBreak: strings.HasSuffix(body, "\n") || strings.HasSuffix(body, "\r")}
 	return w.node(doc.Content[0], 0)
 }
 
@@ -91,6 +96,8 @@ type walker struct {
 	table  *table
 	limits Limits
 	nodes  int
+	// profile: a plain number is checked against the PoC numeric profile, on its own text, before it is converted.
+	profile bool
 	// endsWithBreak: the text ends with a line break (block scalars are refused otherwise).
 	endsWithBreak bool
 }
@@ -155,6 +162,9 @@ func (w *walker) node(n *yaml.Node, depth int) (*Node, error) {
 		if !isPlain(n) {
 			out.Kind, out.Str = KindStr, n.Value
 			return out, nil
+		}
+		if w.profile && looksNumeric(n.Value) && !NumericProfileToken(n.Value) {
+			return nil, profileError(n.Value, out.Pos)
 		}
 		return out, resolvePlain(n.Value, out)
 	case yaml.SequenceNode:

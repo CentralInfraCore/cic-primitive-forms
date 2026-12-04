@@ -1,0 +1,7 @@
+# The Engine numeric-profile corpus (cic-poc-numeric/1) that testdata/p5/numeric-profile-vectors.json is a byte-for-byte copy of (WP-4b).
+# It is the NORMATIVE corpus of the profile: the Engine applies it to profile_ok, the Forms to ParsePoC / parse_poc and to NumericProfileToken.
+# The commit is on the Engine's unmerged branch test/numeric-profile-vectors (stacked on PR #70). Moving the pin is a reviewed change on both sides.
+repo CentralInfraCore/cic-primitive-engine
+commit 6d4f17886b19ff24c6a42ca8dd5d9d35e9e6a60b
+path fixtures/numeric-profile/vectors.json
+sha256 613017c50230bab8ce9c9f5933e5b3c4dffc34de16c502fe098b0c667ba6ef4f

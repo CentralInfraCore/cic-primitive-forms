@@ -6,8 +6,8 @@
 //! one that now agrees, so the list can neither hide a new break nor go stale.
 
 use cic_primitive_forms::{
-    path_of, Case, Elements, Entry, Error, Node, Presence, ScalarType, Shape, ShapeType, Step,
-    Value,
+    check_numeric_profile, path_of, Case, Elements, Entry, Error, Node, Presence, ScalarType,
+    Shape, ShapeType, Step, Value,
 };
 use serde_json::Value as J;
 
@@ -15,7 +15,6 @@ use serde_json::Value as J;
 const KNOWN_DIVERGENCE: &[(&str, &str)] = &[
     ("N07", "the Forms parse refuses a float (UNSUPPORTED_SYNTAX) before an identity is asked for; the Engine refuses with PATH_KEY_TYPE. Both refuse, the code differs"),
     ("N08", "as N07, for 100.5"),
-    ("N12", "WP-4b: the cic-poc-numeric/1 profile (2^53 boundary) is not applied by the Forms; the identity is built"),
     ("N13", "the Forms parse refuses an integer beyond int64 (UNSUPPORTED_SYNTAX); the Engine refuses with E_NUMERIC_PROFILE. Both refuse, the code differs"),
 ];
 
@@ -136,12 +135,23 @@ fn run(keys: &[(String, String)], elements: &[J], order: &[usize], a: &[String])
     let mut best: Option<String> = None;
     for (i, slot) in ids.iter_mut().enumerate() {
         let at = [Step::Field("tags".to_string()), Step::Index(i)];
-        match path_of(&doc, &shape, a, &at) {
+        // the PoC numeric profile (cic-poc-numeric/1) is phase 7 of the Engine's order: after the key checks, before the duplicate check
+        let item = match &doc.value {
+            Value::Map(entries) => match &entries[0].value.value {
+                Value::Seq(items) => &items[i],
+                _ => unreachable!("the document is built above"),
+            },
+            _ => unreachable!("the document is built above"),
+        };
+        let outcome =
+            path_of(&doc, &shape, a, &at).and_then(|p| check_numeric_profile(item).map(|()| p));
+        match outcome {
             Ok(p) => *slot = p.strip_prefix("$.tags").unwrap_or(&p).to_string(),
             Err(e) => {
                 let code = match &e {
                     Error::Unsupported(_) => "UNSUPPORTED_SYNTAX".to_string(),
                     Error::Contract(v) => v[0].code.to_string(),
+                    Error::Profile(_) => e.code().to_string(),
                     other => format!("ERR:{other:?}"),
                 };
                 let better = match &best {

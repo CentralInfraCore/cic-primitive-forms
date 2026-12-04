@@ -62,7 +62,7 @@ func TestTheChecksBehindThePrescanStillRefuse(t *testing.T) {
 		"? [a]\n: b\n":      "non-scalar mapping key",
 		"&k a: 1\n":         "anchor",
 	} {
-		_, err := read(text, 0, DefaultLimits())
+		_, err := readWith(text, 0, DefaultLimits(), false)
 		fe, ok := err.(*Error)
 		if !ok || fe.Kind != ErrUnsupported || !strings.Contains(fe.Detail, what) {
 			t.Errorf("%q: %v", text, err)
