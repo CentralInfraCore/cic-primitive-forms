@@ -359,6 +359,20 @@ fn emit_is_stable_under_reparse() {
     assert_eq!(emit(&parse(&once).unwrap()), once);
 }
 
+// U+FFFE and U+FFFF are not control characters, but a YAML reader refuses them written literally: `emit` must write them as escapes, so an emitted document reads again.
+#[test]
+fn emit_escapes_the_noncharacters_the_reader_refuses() {
+    for text in ["\"00000\\uFFFE\"", "\"00000\\uFFFF\""] {
+        let n = parse(text).unwrap();
+        let out = emit(&n);
+        assert!(
+            !out.contains('\u{FFFE}') && !out.contains('\u{FFFF}'),
+            "{out:?}"
+        );
+        assert!(parse(&out).unwrap().same(&n), "{out:?}");
+    }
+}
+
 #[test]
 fn error_codes_outside_the_registry_are_named() {
     assert_eq!(

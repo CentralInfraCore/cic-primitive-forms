@@ -218,6 +218,21 @@ func TestEmitIsStableUnderReparse(t *testing.T) {
 	}
 }
 
+// U+FFFE and U+FFFF are not control characters, but the YAML reader refuses them written literally: Emit must write them as escapes, so an emitted document reads again.
+func TestEmitEscapesTheNoncharactersTheReaderRefuses(t *testing.T) {
+	for _, c := range []string{"\uFFFE", "\uFFFF"} {
+		n := &forms.Node{Kind: forms.KindStr, Str: "00000" + c}
+		out := forms.Emit(n)
+		if strings.Contains(out, c) {
+			t.Errorf("literal %q in %q", c, out)
+		}
+		back, err := forms.Parse(out)
+		if err != nil || back.Kind != forms.KindStr || back.Str != n.Str {
+			t.Errorf("%q does not read back: %v", out, err)
+		}
+	}
+}
+
 func TestErrorCodesOutsideTheRegistryAreNamed(t *testing.T) {
 	for kind, code := range map[forms.ErrorKind]string{forms.ErrUnsupported: "UNSUPPORTED_SYNTAX", forms.ErrSyntax: "YAML_SYNTAX", forms.ErrLimit: "LIMIT_EXCEEDED"} {
 		e := &forms.Error{Kind: kind, Detail: "d"}

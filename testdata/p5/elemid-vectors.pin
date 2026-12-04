@@ -1,0 +1,6 @@
+# The Engine element-identity vectors (cic-elemid/1) that testdata/p5/elemid-vectors.json is a byte-for-byte copy of (WP-4a).
+# Moving the pin is a reviewed change: copy the new file, update this pin, and re-list the known divergences in both peers.
+repo CentralInfraCore/cic-primitive-engine
+commit ba41861884c3efe37643ae68e2c49e57ce401979
+path fixtures/elemid/vectors.json
+sha256 5f2ce6c5bf468b490910a99c4e2cd5def06dd7c09c19bfb0ec24e47e4f0aa71a
