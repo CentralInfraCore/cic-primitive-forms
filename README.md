@@ -10,7 +10,17 @@ implementations (Rust and Go) held to one shared conformance corpus.
 > (a pinned schema, list elements by identity, paths); `expand` / `collapse`; from P3 the schema's policy and `identity.base`, the
 > schema defaults (ADR 0011), `normalize` / `denormalize` with the origin of every value kept, and `PolicyResolution` (the effective
 > access and modify rule of every position, as data; `docs/P3-UNIT4-POLICY-RESOLUTION.md`), also in one bound call (`normalize_with_policy`). The evidence of P3
-> is `docs/P3-EXIT-CRITERIA.md`. **Not started:** the later units of P3b (insertion, deletion, block and flow scalars, a batch of edits), the later units of patch (the `diff` exists since P4 D1-D3 and the first unit of `patch` since P4-2, see `docs/P4-DIFF-PATCH.md`), reference resolution and materialization.
+> is `docs/P3-EXIT-CRITERIA.md`. **Not started:** the later units of P3b (insertion, deletion, block and flow scalars, a batch of edits), the later units of patch (the `diff` exists since P4 D1-D3 and the first unit of `patch` since P4-2, see `docs/P4-DIFF-PATCH.md`) and reference resolution. Materialization and the receipt: see below.
+
+## Materialization and receipt (state on 2026-12-05, `main@f128017`)
+
+| What | State |
+|---|---|
+| Canonical bytes and digest; flat materialization; flat receipt (P5-1 to P5-3) | on `main`, closed at `b56bb42` **as a fixture receipt**: [`docs/P5-RESOLVE-MATERIALIZE-RECEIPT.md`](docs/P5-RESOLVE-MATERIALIZE-RECEIPT.md), section 22, ledger `docs/p5-closeout.json` |
+| Materialization of keyed lists and authored absences, keyed receipt (Rust and Go) | on `main` since #180, **fixture release data**; not covered by the P5 closeout ledger |
+| Integration measurement | the CIC Relay recomputes the keyed materialization and receipt byte for byte in the [2026-12-05 technological PoC baseline](https://github.com/CentralInfraCore/cic-factory/tree/main/docs/poc-baseline-2026-12-05): synthetic trust, simulated provider, four mapped fields |
+| Not done | a production receipt, an authentic release origin, Resolve (P5-4), the Forms `diff` in the integrated chain |
+| Published release | none; consumers pin a commit |
 
 ## What it does
 
@@ -38,7 +48,7 @@ primitive is:
   (`apply_defaults`, `normalize`, `renormalize`, `denormalize`) - **implemented**; the effective access and modify rule of every position
   (`PolicyResolution`, `resolve_rule`) - **implemented**, cross-checked against the 86 pinned reference vectors
 - structural and semantic diff (`diff`, ADR 0008) - **implemented** in both languages, all 66 corpus vectors run, plus a Rust/Go/model differential, planted defects and fuzzing (P4 D3b); targeted patch (`patch`, ADR 0013, the first unit: `value_change` on existing scalars) - **implemented** in both languages, its 60 vectors run, plus a Rust/Go/model differential, planted defects and fuzzing (P4-3); the canonical bytes of a diff of version 1 read back into events (`read_diff` / `ReadDiff`, strict, any other version named by `read_diff_version`) - **implemented** in both languages, with a table of reasons and offsets that both read; other events - later
-- later: resolve references from a supplied snapshot, and materialize for the engine
+- materialize for the engine (`materialize`, a flat and a keyed-list subset, see the table above) - **implemented**; later: resolve references from a supplied snapshot
 
 ## Principles
 

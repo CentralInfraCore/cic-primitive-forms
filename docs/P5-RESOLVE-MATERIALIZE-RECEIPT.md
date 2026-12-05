@@ -1,5 +1,8 @@
 # P5: materialize and receipt - the first units
 
+> **Current state (2026-12-05):** P5-1 to P5-3 are closed as a fixture receipt (section 22); keyed lists followed (#180). The status line
+> below and the sections before the first "what is built" describe the design **at the time of writing** and are kept as history.
+
 Status: **design, no code.** It follows the accepted ADR 0001-0013 and the merged P1-P4 behaviour; it re-opens none of them and changes **no** existing API. It names what P5 has to
 produce, finds what the sibling repository `cic-primitive-engine` has already decided about it, and proposes an order of work and a first, narrow unit. The points that are the
 owner's are in section 8. Nothing here is evidence that a producer exists.
