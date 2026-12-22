@@ -5,8 +5,13 @@ name: nightly
 # is cancelled, or cannot even decide, a pull request is opened that carries the identifier of the failed run (ci-incidents/<date>-<run
 # id>.md and the description), or an issue with the same facts.
 #
-# 02:00 Europe/Budapest. GitHub cron is UTC only: 01:00 UTC is 02:00 in winter time (CET); in summer time (CEST) it is 03:00 and the
-# cron wants "0 0 * * *". GitHub may start a scheduled run late.
+# The security job runs every night, also when main has not changed: a new advisory against a pinned dependency arrives without a commit.
+# It checks what ships (go/ with govulncheck, rust/ with cargo-deny advisories). Its failure opens one issue (label ci-nightly-security) and
+# later nights comment on it while it is open, instead of a new pull request every night.
+#
+# 23:07 Europe/Budapest (three hours before the 02:00 it was), so that the FULL is done before the working day. GitHub cron is UTC only:
+# 22:07 UTC is 23:07 in winter time (CET); in summer time (CEST) it is 00:07 and the cron wants "7 21 * * *". The minute is off the hour on
+# purpose: GitHub delays the scheduled runs of the full hour most (the 01:00 runs started between 05:47 and 07:10 UTC in December 2026).
 #
 # Opening the pull request needs "Allow GitHub Actions to create and approve pull requests" in the repository settings
 # (Settings > Actions > General, at the bottom, "Workflow permissions"; and in the organization's settings if the organization forbids it), which only
@@ -17,7 +22,7 @@ name: nightly
 # request (or the issue) marked [TEST]; close it afterwards.
 on:
   schedule:
-    - cron: "0 1 * * *"
+    - cron: "7 22 * * *"
   push:
     branches: ["main"]
     paths: [".github/workflows/p1.yml"]   # the gate itself changed: a FULL in the background (a pull request that changes it runs the diff mode)
@@ -65,6 +70,45 @@ jobs:
           if [ "$EVENT" = "push" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; echo "the gate workflow changed on main: the FULL runs"; exit 0; fi
           if [ "$FORCE" = "true" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; echo "forced by hand: the FULL runs"; exit 0; fi
           python3 tools/nightly_last_full.py --repo "$REPO" --head "$(git rev-parse HEAD)" --current "$RUN_ID" >> "$GITHUB_OUTPUT"
+  security:
+    # every night, independent of `changed`: an advisory needs no commit
+    if: ${{ github.event.inputs.report_test != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version: "1.27.2"
+          cache-dependency-path: go/go.sum
+      - name: Tool, govulncheck (pinned)
+        uses: ./.github/actions/cached-tool
+        with:
+          kind: go
+          name: govulncheck
+          spec: golang.org/x/vuln/cmd/govulncheck@v1.11.0
+      - name: Go vulnerabilities reachable from go/ (today's database)
+        working-directory: go
+        run: govulncheck ./...
+      - name: Rust toolchain (the one pinned in p1.yml)
+        run: |
+          set -euo pipefail
+          v=$(sed -n 's/^  RUST_TOOLCHAIN: "\(.*\)"$/\1/p' .github/workflows/p1.yml)
+          case "$v" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::RUST_TOOLCHAIN not found in p1.yml"; exit 1 ;; esac
+          echo "RUST_TOOLCHAIN=$v" >> "$GITHUB_ENV"
+          rustup toolchain install "$v" --profile minimal
+      - name: Tool, cargo-deny (pinned)
+        uses: ./.github/actions/cached-tool
+        with:
+          kind: cargo
+          name: cargo-deny
+          spec: cargo-deny@0.22.3
+      - name: Rust advisories for rust/Cargo.lock (today's database)
+        run: cargo +"$RUST_TOOLCHAIN" deny --manifest-path rust/Cargo.toml check advisories
   p1:
     needs: changed
     if: ${{ needs.changed.outputs.run == 'true' }}
@@ -80,9 +124,10 @@ jobs:
     permissions:
       contents: read
   report:
-    needs: [changed, p1, corpus]
-    # also when the decision itself failed, and when a run was cancelled: silence must not look like a pass (#94)
-    if: ${{ always() && (github.event.inputs.report_test == 'true' || needs.changed.result == 'failure' || needs.changed.result == 'cancelled' || (needs.changed.outputs.run == 'true' && (needs.p1.result == 'failure' || needs.p1.result == 'cancelled' || needs.corpus.result == 'failure' || needs.corpus.result == 'cancelled'))) }}
+    needs: [changed, security, p1, corpus]
+    # also when the decision itself failed, and when a run was cancelled: silence must not look like a pass (#94). The security job reports only from
+    # main: a run by hand from a branch must not open the issue of main.
+    if: ${{ always() && (github.event.inputs.report_test == 'true' || needs.changed.result == 'failure' || needs.changed.result == 'cancelled' || (github.ref == 'refs/heads/main' && (needs.security.result == 'failure' || needs.security.result == 'cancelled')) || (needs.changed.outputs.run == 'true' && (needs.p1.result == 'failure' || needs.p1.result == 'cancelled' || needs.corpus.result == 'failure' || needs.corpus.result == 'cancelled'))) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -102,11 +147,36 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
           CHANGED: ${{ needs.changed.result }}
+          SECURITY: ${{ needs.security.result }}
           P1: ${{ needs.p1.result }}
           CORPUS: ${{ needs.corpus.result }}
+          RAN_FULL: ${{ needs.changed.outputs.run }}
         run: |
           set -e
           day=$(date -u +%Y-%m-%d)
+          # Only the security job failed (the gate passed, or did not run): one open issue, commented on every further night it fails.
+          gate_failed=false
+          case "$CHANGED" in failure|cancelled) gate_failed=true ;; esac
+          if [ "$RAN_FULL" = "true" ]; then case "$P1 $CORPUS" in *failure*|*cancelled*) gate_failed=true ;; esac; fi
+          if [ "$REPORT_TEST" != "true" ] && [ "$gate_failed" = "false" ]; then
+            gh label create ci-nightly-security --color D93F0B --description "the nightly security check of main failed" 2>/dev/null || true
+            {
+              echo "The nightly security check of main failed on $day."
+              echo
+              echo "- run: **$RUN_ID** - $RUN_URL"
+              echo "- commit: \`$SHA\`"
+              echo "- security: $SECURITY"
+              echo
+              echo "Read the run for the advisories (govulncheck on go/, cargo-deny on rust/Cargo.lock)."
+            } > "$RUNNER_TEMP/security.md"
+            open=$(gh issue list --label ci-nightly-security --state open --json number --jq '.[0].number // empty')
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body-file "$RUNNER_TEMP/security.md"
+            else
+              gh issue create --label ci-nightly-security --title "ci: nightly security check of main failed ($day)" --body-file "$RUNNER_TEMP/security.md"
+            fi
+            exit 0
+          fi
           failed=$(gh run view "$RUN_ID" --json jobs -q '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "\(.name) (\(.conclusion))"] | join("\n- ")')
           tag=""
           if [ "$REPORT_TEST" = "true" ]; then tag="[TEST] "; failed="(a test of the report: no job failed)"; fi
@@ -117,7 +187,7 @@ jobs:
             echo
             echo "- run: $RUN_ID ($RUN_URL)"
             echo "- commit: $SHA"
-            echo "- decision: $CHANGED, p1: $P1, corpus: $CORPUS"
+            echo "- decision: $CHANGED, security: $SECURITY, p1: $P1, corpus: $CORPUS"
             echo "- failed jobs:"
             echo "- $failed"
           } > "ci-incidents/$day-$RUN_ID.md"
@@ -133,7 +203,7 @@ jobs:
             echo
             echo "- failed run: **$RUN_ID** - $RUN_URL"
             echo "- commit: \`$SHA\`"
-            echo "- decision: $CHANGED, p1: $P1, corpus: $CORPUS"
+            echo "- decision: $CHANGED, security: $SECURITY, p1: $P1, corpus: $CORPUS"
             echo "- failed jobs:"
             echo "- $failed"
             echo
