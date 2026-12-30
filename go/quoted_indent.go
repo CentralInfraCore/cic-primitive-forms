@@ -1,6 +1,7 @@
 package forms
 
 import (
+	"regexp"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -11,7 +12,7 @@ import (
 // the `-` of a sequence entry (one past it when the value does not start on that line, or is a flow collection), nothing at the root, and inside a flow
 // collection that of the collection until a plain scalar in it, one less after.
 
-// quotedScope is what holds a node: the column of the block (-1 at the root), whether a continuation has to be one past it, and whether that is inside a
+// quotedScope is what holds a node: the column of the block (the zero value at the root), whether a continuation has to be one past it, and whether that is inside a
 // flow collection.
 type quotedScope struct {
 	column int
@@ -41,16 +42,16 @@ func checkQuotedIndent(n *yaml.Node, t *table, s quotedScope) error {
 		switch {
 		case n.Style&(yaml.DoubleQuotedStyle|yaml.SingleQuotedStyle) != 0:
 			return continuation(t.body[t.pos(n.Line, n.Column).Offset-t.bomLen:], s.required(), s.flow != nil)
-		case s.flow != nil && n.Style == 0 && n.Value != "":
+		case s.flow != nil && n.Value != "":
 			s.flow.plainSeen = true
 		}
 	case yaml.MappingNode, yaml.SequenceNode:
-		if s.flow == nil && n.Style&yaml.FlowStyle != 0 && s.column >= 0 {
+		if s.flow == nil && n.Style&yaml.FlowStyle != 0 {
 			s.flow = &flowScope{}
 		}
 		for i, c := range n.Content {
 			inner := s
-			if s.flow == nil && n.Style&yaml.FlowStyle == 0 {
+			if n.Style&yaml.FlowStyle == 0 {
 				inner = blockChild(n, i, t)
 			}
 			if err := checkQuotedIndent(c, t, inner); err != nil {
@@ -83,45 +84,28 @@ func (t *table) before(n *yaml.Node) string {
 	return t.body[strings.LastIndexAny(t.body[:at], "\r\n")+1 : at]
 }
 
+// quotedRe is a whole quoted scalar at the start of a text.
+var quotedRe = regexp.MustCompile(`^('([^']|'')*'|"([^"\\]|\\(.|\n))*")`)
+
+// escapedBreakRe is a quoted scalar that ends with an escaped line break directly followed by the quote.
+var escapedBreakRe = regexp.MustCompile(`[^\\](\\\\)*\\\n"$`)
+
 // continuation reads the quoted scalar that text starts with and refuses a following line that is not blank and starts before the column.
 func continuation(text string, column int, inFlow bool) error {
-	quote := text[0]
-	for i := 1; i < len(text); i++ {
-		switch text[i] {
-		case '\\':
-			if quote != '"' || i+1 >= len(text) {
-				continue
-			}
-			if text[i+1] != '\n' && text[i+1] != '\r' {
-				i++
-				continue
-			}
-			// An escaped line break directly followed by the closing quote: the reader ends the scalar there, whatever the column is. In a flow collection
-			// it still asks the column of what follows on that line.
-			end := i + 2
-			if strings.HasPrefix(text[i+1:], "\r\n") {
-				end++
-			}
-			if end < len(text) && text[end] == quote {
-				rest := strings.TrimLeft(text[end+1:], " ")
-				if !inFlow || 1+len(text[end+1:])-len(rest) >= column {
-					return nil
-				}
-			}
-		case quote:
-			if quote == '\'' && i+1 < len(text) && text[i+1] == '\'' {
-				i++
-				continue
-			}
-			return nil
-		case '\n', '\r':
-			j := i + 1
-			for j < len(text) && text[j] == ' ' {
-				j++
-			}
-			if j < len(text) && text[j] != '\n' && text[j] != '\r' && j-i-1 < column {
-				return &Error{Kind: ErrSyntax, Detail: "invalid indentation in quoted scalar"}
-			}
+	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
+	token := quotedRe.FindString(text)
+	lines := strings.Split(token, "\n")[1:]
+	// An escaped line break directly followed by the closing quote: the reader ends the scalar there, whatever the column is. In a flow collection it
+	// still asks the column of what follows on that line.
+	rest := text[len(token):]
+	after := 1 + len(rest) - len(strings.TrimLeft(rest, " "))
+	if escapedBreakRe.MatchString(token) && (!inFlow || after >= column) {
+		lines = lines[:len(lines)-1]
+	}
+	for _, line := range lines {
+		content := strings.TrimLeft(line, " ")
+		if content != "" && len(line)-len(content) < column {
+			return &Error{Kind: ErrSyntax, Detail: "invalid indentation in quoted scalar"}
 		}
 	}
 	return nil

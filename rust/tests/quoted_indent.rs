@@ -6,6 +6,14 @@ use cic_primitive_forms::{parse, Error};
 #[test]
 fn the_indentation_of_a_continued_quoted_scalar() {
     let refused = [
+        "\u{feff}a: \"x\ny\"\n",
+        "? k\n: \"x\ny\"\n",
+        "p:\n  ? k\n  : \"x\n  y\"\n",
+        "a: [{\"k\": }, \"x\ny\"]\n",
+        "a: 1\nb: \"x\ny\"\n",
+        "a: \"x\\\\\\\ny\"\n",
+        "a: \"x\\\\\n\"\n",
+        "a: \"x\\\n\n\"\n",
         "- -\n    [\"x\\\n\"]\n",
         "name: \"alph\ra\"\ncount: 3\n",
         "name: 'a\nlpha'\ncount: 3\n",
@@ -28,6 +36,14 @@ fn the_indentation_of_a_continued_quoted_scalar() {
         "a: 1\na: 2\nb: \"x\ny\"\n",
     ];
     let accepted = [
+        "a: [\"x\\\n\"]\n",
+        "\u{feff}a: \"x\n y\"\n",
+        "? k\n: \"x\n y\"\n",
+        "p:\n  ? k\n  : \"x\n   y\"\n",
+        "a: 1\nb: \"x\n y\"\n",
+        "a: [p, [\"x\ny\"]]\n",
+        "a: [\"x\\\n\" ]\n",
+        "a: \"x\\\\\\\n\"\n",
         "\"x\ny\"\n",
         "a: \"x\n y\"\n",
         "p:\n  a: \"x\n   y\"\n",

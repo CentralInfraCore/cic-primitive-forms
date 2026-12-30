@@ -88,7 +88,7 @@ func readWith(body string, bomLen int, limits Limits, profile bool) (*Node, erro
 	}
 	w := &walker{table: newTable(body, bomLen), limits: limits, profile: profile, endsWithBreak: strings.HasSuffix(body, "\n") || strings.HasSuffix(body, "\r")}
 	// A syntax error anywhere wins over what the walk reports.
-	if err := checkQuotedIndent(doc.Content[0], w.table, quotedScope{column: -1}); err != nil {
+	if err := checkQuotedIndent(doc.Content[0], w.table, quotedScope{}); err != nil {
 		return nil, err
 	}
 	return w.node(doc.Content[0], 0)
