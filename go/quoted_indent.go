@@ -19,8 +19,10 @@ type quotedScope struct {
 	flow   *flowScope
 }
 
+// flowScope is what a flow collection and everything in it share: whether a plain scalar has been met in it, in document order.
 type flowScope struct{ plainSeen bool }
 
+// required is the first column at which a following line of a quoted scalar in this scope may start.
 func (s quotedScope) required() int {
 	past := s.past
 	if s.flow != nil && s.flow.plainSeen {
