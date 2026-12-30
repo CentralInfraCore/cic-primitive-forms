@@ -447,6 +447,14 @@ What the differential found and what was done about it (each has pinned cases in
   emitter's own form, a comment touching `]` or `}`, an empty implicit key: refused in both languages
   by one pre-parse scan (`prescan`), before either YAML library is asked, in the same order.
 
+**Closed (#188): a quoted scalar that continues on a line indented less than its block asks.** yaml.v3 folded it, saphyr refuses it. The Go parser now
+refuses it too (`YAML_SYNTAX`; `go/quoted_indent.go`, a check of the node tree before the walk); the Rust parser is unchanged, so no text both accepted
+before is refused now. The column asked for is the Rust reader's, not the one of YAML 1.2: one past the key of a block mapping, the column of the `-` of a
+sequence entry (one past it when the value does not start on that line or is a flow collection), nothing at the root; inside a flow collection, that of the
+collection until a plain scalar in it and one less after; and a closing quote that directly follows an escaped line break is not measured. The table is in
+`go/quoted_indent_test.go` and `rust/tests/quoted_indent.rs`. A differential of 200 000 random nested documents showed 63 152 disagreements without the
+check and none with it; it is not part of the CI.
+
 ### The order in which problems are reported
 
 One rule, the same in both languages, tested with explicit expected codes in both
@@ -480,8 +488,8 @@ refused (the YAML spec ends the document there and the two readers disagree on w
 
 Open (pinned with both outcomes in `known_divergences`, see `testdata/p1/parity.json`): plain scalars in a
 flow collection that hold an indicator character (`{a?}`, `[|]`, `{:1}`, `{aa:}`, `{a:}`, `[a:]`, `{-}`), a quoted scalar
-followed directly by `#`, `{a: 1,a: 2:}`, a flow mapping continued on a line that is not indented
-(`a: {b: <CR>1,1,` and similar), and a quoted scalar that continues on an unindented line. They are the
+followed directly by `#`, `{a: 1,a: 2:}`, and a flow mapping continued on a line that is not indented
+(`a: {b: <CR>1,1,` and similar). They are the
 libraries disagreeing on what YAML 1.2 allows in flow context; the narrowing that closes them (a flow
 scan in `scan_words`) is not done, and nothing in the repository's schemas, vectors or emitter output
 uses these spellings.
