@@ -532,10 +532,10 @@ faults:
     ops: [{file: corpus/edit/vectors.yaml, old: "    path_after: \"$.routes[{to=\\\"c\\\"}].to\"\n", new: "    path_after: \"$.routes[{to=\\\"b\\\"}].to\"\n"}]
   - id: accounting-counts-one-case-too-few
     rule: ACCOUNTING
-    ops: [{file: corpus/accounting.yaml, old: "  edit/edit: {run: 44}\n", new: "  edit/edit: {run: 43}\n"}]
+    ops: [{file: corpus/accounting.yaml, old: "  edit/edit: {run: 47}\n", new: "  edit/edit: {run: 46}\n"}]
   - id: accounting-lists-a-kind-the-corpus-lacks
     rule: ACCOUNTING
-    ops: [{file: corpus/accounting.yaml, old: "  edit/edit: {run: 44}\n", new: "  edit/edit: {run: 44}\n  edit/phantom: {run: 1}\n"}]
+    ops: [{file: corpus/accounting.yaml, old: "  edit/edit: {run: 47}\n", new: "  edit/edit: {run: 47}\n  edit/phantom: {run: 1}\n"}]
   - id: accounting-misses-a-kind
     rule: ACCOUNTING
     ops: [{file: corpus/accounting.yaml, old: "  grammar/grammar_manifest: {not_run: 9}\n", new: ""}]

@@ -129,10 +129,11 @@ func representable(v *Node) bool {
 	return v.Kind != KindStr || (utf8.ValidString(v.Str) && !strings.ContainsFunc(v.Str, unwritable))
 }
 
-// unwritable reports whether a new string value may not hold r: a control character (line breaks included) or the
-// line/paragraph separators U+2028 and U+2029.
+// unwritable reports whether a new string value may not hold r: a control character (line breaks included), or one of the
+// characters the canonical writer only writes escaped (isLineOrBOM): U+2028, U+2029, U+FEFF, U+FFFE and U+FFFF. An edit writes no escape for them,
+// and the parser reads none of the last three literally inside a text.
 func unwritable(r rune) bool {
-	return unicode.IsControl(r) || r == 0x2028 || r == 0x2029
+	return unicode.IsControl(r) || isLineOrBOM(r)
 }
 
 // carries says whether the position can hold the value: its kind is the scalar type of the shape, or null where the shape is nullable.
