@@ -190,6 +190,29 @@ fn edit_scalar_the_kinds_of_the_value() {
     }
 }
 
+/// U+FEFF, U+FFFE and U+FFFF are no control characters, but the parser reads none of them literally inside a text, so no style can carry them as a new
+/// value (nightly run 52703347926: the edit accepted them and its own check of the result refused the text).
+#[test]
+fn edit_scalar_refuses_a_character_the_parser_does_not_read_back() {
+    for c in [0xfeff_u32, 0xfffe, 0xffff] {
+        let c = char::from_u32(c).expect("a char");
+        for text in ["n: a\n", "n: 'a'\n", "n: '-'\n", "n: \"a\"\n"] {
+            for v in [
+                format!("{c}"),
+                format!("minimal{c}x"),
+                format!("a{c}"),
+                format!("{c}b"),
+            ] {
+                assert_eq!(
+                    refusal(edit(text, "$.n", &st(&v))).0,
+                    "EDIT_VALUE_NOT_REPRESENTABLE",
+                    "{text:?} <- {v:?}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn edit_scalar_refuses_what_earlier_phases_refuse() {
     // a document that does not validate: the violations of the validate phase, as they are

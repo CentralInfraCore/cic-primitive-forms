@@ -143,6 +143,22 @@ func TestEditScalarTheKindsOfTheValue(t *testing.T) {
 	}
 }
 
+// U+FEFF, U+FFFE and U+FFFF are no control characters, but the parser reads none of them literally inside a text, so no style can carry them as a new
+// value (nightly run 52703347926: the edit accepted them and its own check of the result refused the text).
+func TestEditScalarRefusesACharacterTheParserDoesNotReadBack(t *testing.T) {
+	root := nullableRoot()
+	for _, r := range []rune{0xFEFF, 0xFFFE, 0xFFFF} {
+		for _, text := range []string{"n: a\n", "n: 'a'\n", "n: '-'\n", "n: \"a\"\n"} {
+			for _, v := range []string{string(r), "minimal" + string(r) + "x", "a" + string(r), string(r) + "b"} {
+				_, err := forms.EditScalar(text, root, "$.n", keySet, str(v))
+				if w := editWire(t, err); w.code != "EDIT_VALUE_NOT_REPRESENTABLE" {
+					t.Errorf("%q <- %q: %v", text, v, w)
+				}
+			}
+		}
+	}
+}
+
 func TestEditScalarRefusesWhatEarlierPhasesRefuse(t *testing.T) {
 	root := nullableRoot()
 	// a document that does not validate: the violations of the validate phase, as they are
