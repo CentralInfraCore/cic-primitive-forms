@@ -143,6 +143,18 @@ func TestEditScalarTheKindsOfTheValue(t *testing.T) {
 	}
 }
 
+func TestEditScalarRejectsBOMInReplacement(t *testing.T) {
+	// A leading document BOM is valid. A BOM inside the replacement is not.
+	for _, text := range []string{"n: old\n", "n: '-'\n", "n: \"old\"\n"} {
+		for _, v := range []string{"\uFEFF", "a\uFEFFb"} {
+			_, err := forms.EditScalar(text, nullableRoot(), "$.n", keySet, str(v))
+			if w := editWire(t, err); w.code != "EDIT_VALUE_NOT_REPRESENTABLE" {
+				t.Errorf("%q <- %q: %v", text, v, w)
+			}
+		}
+	}
+}
+
 func TestEditScalarRefusesWhatEarlierPhasesRefuse(t *testing.T) {
 	root := nullableRoot()
 	// a document that does not validate: the violations of the validate phase, as they are

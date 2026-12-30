@@ -123,16 +123,16 @@ func refuseInvalid(doc *Node, root Shape, a []string) error {
 	return nil
 }
 
-// representable says whether the value can be written at all: a string without a line break, a control character or invalid UTF-8 (reading is wider
+// representable says whether the value can be written at all: a string without a BOM, a line break, a control character or invalid UTF-8 (reading is wider
 // than writing: an existing token with an escaped control character is read and can be replaced, a new value never holds one).
 func representable(v *Node) bool {
 	return v.Kind != KindStr || (utf8.ValidString(v.Str) && !strings.ContainsFunc(v.Str, unwritable))
 }
 
-// unwritable reports whether a new string value may not hold r: a control character (line breaks included) or the
-// line/paragraph separators U+2028 and U+2029.
+// unwritable rejects controls, line/paragraph separators and the BOM, which the reader
+// permits only at the start of the document, never inside a scalar token.
 func unwritable(r rune) bool {
-	return unicode.IsControl(r) || r == 0x2028 || r == 0x2029
+	return unicode.IsControl(r) || r == 0x2028 || r == 0x2029 || r == 0xFEFF
 }
 
 // carries says whether the position can hold the value: its kind is the scalar type of the shape, or null where the shape is nullable.

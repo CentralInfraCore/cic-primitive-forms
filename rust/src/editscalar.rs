@@ -179,7 +179,7 @@ fn short_view(n: &Node, a: &[String]) -> Node {
     }
 }
 
-/// Whether the value can be written at all: a string without a line break or a control character (reading is wider than writing: an existing token
+/// Whether the value can be written at all: a string without a BOM, a line break or a control character (reading is wider than writing: an existing token
 /// with an escaped control character is read and can be replaced, a new value never holds one). Any other kind passes here; a non-scalar one is
 /// refused by `carries` as `EDIT_TYPE_MISMATCH`. A `&str` is valid UTF-8 by construction.
 fn representable(v: &Node) -> bool {
@@ -189,9 +189,10 @@ fn representable(v: &Node) -> bool {
     }
 }
 
-/// Whether `c` cannot appear in a written string: a control character (line breaks included) or U+2028 / U+2029.
+/// Reject controls, line/paragraph separators and the BOM, which the reader
+/// permits only at the start of the document, never inside a scalar token.
 fn unwritable(c: char) -> bool {
-    c.is_control() || c == '\u{2028}' || c == '\u{2029}'
+    c.is_control() || matches!(c, '\u{2028}' | '\u{2029}' | '\u{feff}')
 }
 
 /// Whether the position can hold the value: its kind is the scalar type of the shape, or null where the shape is nullable.

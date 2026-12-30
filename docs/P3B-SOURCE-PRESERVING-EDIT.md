@@ -196,7 +196,7 @@ Things the implementation had to decide that the ADR leaves open or reads two wa
 3. **Spellings.** Integers in decimal, booleans `true`/`false`, null as `null`. A plain string is written plain only if it is plain-safe by the closed rule of section 5 *and*
    the parser reads the token back as the same string (so `true`, `123`, `null`, `~`, `1.5`, `False` are `EDIT_STYLE_CONFLICT` in a plain scalar). `yes`/`no`/`on`/`off` are
    plain-safe: the rule of section 5 does not list them, and the parser reads them as strings.
-4. **The value.** `EDIT_VALUE_NOT_REPRESENTABLE` is a control character (Unicode category Cc, which includes tab, DEL and the C1 controls), U+2028, U+2029, or (Go) invalid UTF-8; a Rust
+4. **The value.** `EDIT_VALUE_NOT_REPRESENTABLE` covers a control character (Unicode category Cc, which includes tab, DEL and the C1 controls), U+2028, U+2029, U+FEFF (the BOM is allowed only at document start), or (Go) invalid UTF-8. A Rust
    `&str` cannot be invalid. A value that is not a scalar (a collection) is `EDIT_TYPE_MISMATCH`, as is null for a position that is not nullable; a quoted scalar that is given null or a
    number is `EDIT_STYLE_CONFLICT` (the style is never changed).
 5. **A change to the E1 vectors.** The edit of the key of a list element changes the address of the scalar: the old path no longer resolves in the result, so the `span_after` of

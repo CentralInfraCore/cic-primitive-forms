@@ -191,6 +191,20 @@ fn edit_scalar_the_kinds_of_the_value() {
 }
 
 #[test]
+fn edit_scalar_rejects_bom_in_replacement() {
+    // A leading document BOM is valid. A BOM inside the replacement is not.
+    for text in ["n: old\n", "n: '-'\n", "n: \"old\"\n"] {
+        for v in [BOM, "a\u{feff}b"] {
+            assert_eq!(
+                refusal(edit(text, "$.n", &st(v))).0,
+                "EDIT_VALUE_NOT_REPRESENTABLE",
+                "{text:?} <- {v:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn edit_scalar_refuses_what_earlier_phases_refuse() {
     // a document that does not validate: the violations of the validate phase, as they are
     let (code, phase, _) = refusal(edit("bogus: 1\n", "$.n", &st("x")));

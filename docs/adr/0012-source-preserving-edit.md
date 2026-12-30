@@ -51,7 +51,7 @@ stops the edit). Like `parse`, it reports **one** error, the first failing condi
 | 4 | `EDIT_BLOCK_SCALAR` | the scalar is a block scalar (`\|`, `>`) | `value` |
 | 5 | `EDIT_FLOW_CONTEXT` | the scalar is inside a flow collection | `value` |
 | 6 | `EDIT_MULTILINE_SCALAR` | the scalar continues on more than one line | `value` |
-| 7 | `EDIT_VALUE_NOT_REPRESENTABLE` | the new value holds a line break or a control character, or is not valid UTF-8 | `value` |
+| 7 | `EDIT_VALUE_NOT_REPRESENTABLE` | the new value holds a line break, a control character or U+FEFF, or is not valid UTF-8 | `value` |
 | 8 | `EDIT_TYPE_MISMATCH` | the new value is not the kind the position has, or the schema does not allow it | `value` |
 | 9 | `EDIT_STYLE_CONFLICT` | the scalar's style cannot carry the new value | `value` |
 | 10 | `EDIT_SPAN_MISMATCH` | the read-back of the span disagrees with the parser (a defect, reported and not repaired) | `value` |
