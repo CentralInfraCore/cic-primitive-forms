@@ -92,12 +92,13 @@ var escapedBreakRe = regexp.MustCompile(`[^\\](\\\\)*\\\n"$`)
 
 // continuation reads the quoted scalar that text starts with and refuses a following line that is not blank and starts before the column.
 func continuation(text string, column int, inFlow bool) error {
-	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
-	token := quotedRe.FindString(text)
+	// Only the scalar is rewritten, not the rest of the document: that would make a parse quadratic in the number of quoted scalars.
+	raw := quotedRe.FindString(text)
+	token := strings.ReplaceAll(strings.ReplaceAll(raw, "\r\n", "\n"), "\r", "\n")
 	lines := strings.Split(token, "\n")[1:]
 	// An escaped line break directly followed by the closing quote: the reader ends the scalar there, whatever the column is. In a flow collection it
 	// still asks the column of what follows on that line.
-	rest := text[len(token):]
+	rest := text[len(raw):]
 	after := 1 + len(rest) - len(strings.TrimLeft(rest, " "))
 	if escapedBreakRe.MatchString(token) && (!inFlow || after >= column) {
 		lines = lines[:len(lines)-1]
