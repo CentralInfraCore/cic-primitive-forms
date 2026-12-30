@@ -130,6 +130,8 @@ REGRESSIONS = [
     "&x a: 1\n*x : 2\n", "? *a\n: 1\n", "? *a\n", "{? *a : 1}", "{*a}", "{*a : }", "{*a:1}", "a: {*b : 1}\n", "a: [{*b : 1}]\n", "- {*a : 1}\n", "[*a : 1]",
     "{a: 1, a: 2, *b : 3}\n", "{<<: 1, *a : 2}\n", "{&a b: 1, *a : 2}\n", "{*a : *a}\n", "{*a : &b 1, *b : 2}\n", "{a: &x [1], *x : 2}", "{{*a : 1} : 2}",
     "{*a : 1, *a : 2}\n", "{*a : 1}\n{*a : 2}\n", "a:\n  {*b : 1}\n", "{a: {*b : 1}, c: 2}\n",
+    # a quoted scalar that goes on to a line indented less than its block asks (Go accepted it, the Rust parser refused it, #188)
+    "name: \"alph\ra\"\ncount: 3\n", "name: 'a\nlpha'\ncount: 3\n", "p:\n  - \"x\n y\"\n", "-\n  \"x\\\n\"\n", "- -\n    [\"x\\\n\"]\n",
 ]
 
 

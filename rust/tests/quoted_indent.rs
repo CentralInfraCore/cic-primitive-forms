@@ -6,6 +6,7 @@ use cic_primitive_forms::{parse, Error};
 #[test]
 fn the_indentation_of_a_continued_quoted_scalar() {
     let refused = [
+        "- -\n    [\"x\\\n\"]\n",
         "name: \"alph\ra\"\ncount: 3\n",
         "name: 'a\nlpha'\ncount: 3\n",
         "a: \"x\ny\"\n",
@@ -40,6 +41,9 @@ fn the_indentation_of_a_continued_quoted_scalar() {
         "{a: \"x\ny\"}\n",
         "a: \"x\n\n y\"\n",
         "a:    'it''s\n that'\n",
+        "a: {b: \"x\\\n\"}\n",
+        "-\n  \"x\\\n\"\n",
+        "a: \"x\\\r\n\"\n",
     ];
     for text in refused {
         assert!(
