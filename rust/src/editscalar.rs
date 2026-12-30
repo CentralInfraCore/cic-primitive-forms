@@ -5,6 +5,7 @@
 //! from [`source_span`](crate::sourcespan::source_span)), then `EDIT_VALUE_NOT_REPRESENTABLE`, `EDIT_TYPE_MISMATCH`, `EDIT_STYLE_CONFLICT`; after the
 //! text is built, the guarantees are checked on every call (`EDIT_INVALID_RESULT`, and the internal assertion `EDIT_SPAN_MISMATCH`).
 
+use crate::emit::is_line_or_bom;
 use crate::error::Error;
 use crate::node::{Entry, Node, Value};
 use crate::parse::parse;
@@ -189,9 +190,11 @@ fn representable(v: &Node) -> bool {
     }
 }
 
-/// Whether `c` cannot appear in a written string: a control character (line breaks included) or U+2028 / U+2029.
+/// Whether `c` cannot appear in a written string: a control character (line breaks included), or one of the characters the canonical writer only
+/// writes escaped ([`is_line_or_bom`]): U+2028, U+2029, U+FEFF, U+FFFE and U+FFFF. An edit writes no escape for them, and the parser reads none of
+/// the last three literally inside a text.
 fn unwritable(c: char) -> bool {
-    c.is_control() || c == '\u{2028}' || c == '\u{2029}'
+    c.is_control() || is_line_or_bom(c)
 }
 
 /// Whether the position can hold the value: its kind is the scalar type of the shape, or null where the shape is nullable.
@@ -356,6 +359,9 @@ mod tests {
             "a\u{85}",
             "a\u{2028}",
             "a\u{2029}",
+            "a\u{feff}",
+            "a\u{fffe}",
+            "a\u{ffff}",
         ] {
             assert!(!representable(&Node::new(Value::Str(s.into()))), "{s:?}");
         }

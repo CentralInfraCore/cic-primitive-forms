@@ -219,6 +219,8 @@ edit("noop-canonical", "the value does not change: the text is returned as it wa
 edit("noop-keeps-a-noncanonical-spelling", "True is the same value as true: nothing is rewritten, the spelling stays", "$.enabled", "enabled: True\n", "enabled: ", "True", "{boolean: true}", "True")
 edit("changed-writes-the-canonical-spelling", "a real change writes the canonical spelling of the new value", "$.enabled", "enabled: True\n", "enabled: ", "True", "{boolean: false}", "false")
 
+edit("escaped-byte-order-mark-replaced", "reading is wider than writing: a token that escapes U+FEFF is read and can be replaced", "$.name", 'name: "a\\uFEFFb"\ncount: 3\n', "name: ", '"a\\uFEFFb"', "{string: beta}", '"beta"')
+
 # ---- edit: refusals, one case per code, and the order of the checks ---------------------------------------------------------------------
 error("refuses-a-document-without-text", "edit", "the document was given as a parsed value: there is no text", "$.name", None, "EDIT_NO_SOURCE_TEXT", "edit", "{state: unavailable}", "$.name",
       value="{string: beta}", input_doc="{type: map, value: {name: alpha, count: 3}}")
@@ -231,6 +233,14 @@ error("refuses-a-newline-in-the-value", "edit", "the new value holds a line brea
 error("refuses-a-control-character-in-the-value", "edit", "the new value holds a control character", "$.name", D1, NOT_REP, "edit", start_of(D1, "name: ", "alpha"), "$.name", value="{string: \"a\\u0007b\"}")
 DQ = 'name: "alpha"\ncount: 3\n'
 error("refuses-a-control-character-even-when-quoted", "edit", "a double-quoted scalar could escape it, but the first unit writes no control character", "$.name", DQ, NOT_REP, "edit", start_of(DQ, "name: ", '"alpha"'), "$.name", value="{string: \"a\\u0007b\"}")
+for cid, desc, src, prefix, token, value in [
+    ("refuses-a-byte-order-mark-in-the-value", "the new value holds U+FEFF, which the parser does not read inside a text", "name: 'alpha'\ncount: 3\n", "name: ", "'alpha'", "a\\uFEFFb"),
+    ("refuses-fffe-in-the-value", "the new value holds U+FFFE; a double-quoted scalar could escape it, but the first unit writes no escape for it", DQ, "name: ", '"alpha"', "a\\uFFFEb"),
+    ("refuses-ffff-before-the-style", "the new value holds U+FFFF: refused for the value, before the style of a plain scalar is asked", D1, "name: ", "alpha", "a\\uFFFFb"),
+    ("refuses-a-noop-of-an-escaped-byte-order-mark", "the position already holds the value, written as an escape: refused for the value all the same, as for a control character",
+     'name: "a\\uFEFFb"\ncount: 3\n', "name: ", '"a\\uFEFFb"', "a\\uFEFFb"),
+]:
+    error(cid, "edit", desc, "$.name", src, NOT_REP, "edit", start_of(src, prefix, token), "$.name", value="{string: \"%s\"}" % value)
 error("refuses-a-string-for-an-integer", "edit", "the value is not the kind of the position", "$.count", D1, "EDIT_TYPE_MISMATCH", "edit", start_of(D1, "count: ", "3"), "$.count", value="{string: three}")
 error("refuses-null-for-a-string", "edit", "null where the tree has a non-nullable string", "$.name", D1, "EDIT_TYPE_MISMATCH", "edit", start_of(D1, "name: ", "alpha"), "$.name", value="{\"null\": true}")
 error("refuses-plain-for-a-colon-space", "edit", "a plain scalar cannot carry ': '", "$.name", D1, "EDIT_STYLE_CONFLICT", "edit", start_of(D1, "name: ", "alpha"), "$.name", value="{string: \"a: b\"}")

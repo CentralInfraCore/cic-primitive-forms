@@ -447,6 +447,15 @@ cases:
     input_yaml: "enabled: True\n"
     value: {boolean: false}
     expect: {output_yaml: "enabled: false\n", span_before: {start: 9, end: 13}, span_after: {start: 9, end: 14}}
+  - id: edit.escaped-byte-order-mark-replaced
+    kind: edit
+    polarity: positive
+    description: "reading is wider than writing: a token that escapes U+FEFF is read and can be replaced"
+    schema: {synthetic: {tree: doc}}
+    path: "$.name"
+    input_yaml: "name: \"a\\uFEFFb\"\ncount: 3\n"
+    value: {string: beta}
+    expect: {output_yaml: "name: \"beta\"\ncount: 3\n", span_before: {start: 6, end: 16}, span_after: {start: 6, end: 12}}
   - id: edit.refuses-a-document-without-text
     kind: edit
     polarity: negative
@@ -535,6 +544,46 @@ cases:
     path: "$.name"
     input_yaml: "name: \"alpha\"\ncount: 3\n"
     value: {string: "a\u0007b"}
+    codes_status: stable
+    expect: {errors: [{code: EDIT_VALUE_NOT_REPRESENTABLE, phase: edit, logical_path: "$.name", source_location: {line: 1, column: 7, offset: 6}}]}
+  - id: edit.refuses-a-byte-order-mark-in-the-value
+    kind: edit
+    polarity: negative
+    description: "the new value holds U+FEFF, which the parser does not read inside a text"
+    schema: {synthetic: {tree: doc}}
+    path: "$.name"
+    input_yaml: "name: 'alpha'\ncount: 3\n"
+    value: {string: "a\uFEFFb"}
+    codes_status: stable
+    expect: {errors: [{code: EDIT_VALUE_NOT_REPRESENTABLE, phase: edit, logical_path: "$.name", source_location: {line: 1, column: 7, offset: 6}}]}
+  - id: edit.refuses-fffe-in-the-value
+    kind: edit
+    polarity: negative
+    description: "the new value holds U+FFFE; a double-quoted scalar could escape it, but the first unit writes no escape for it"
+    schema: {synthetic: {tree: doc}}
+    path: "$.name"
+    input_yaml: "name: \"alpha\"\ncount: 3\n"
+    value: {string: "a\uFFFEb"}
+    codes_status: stable
+    expect: {errors: [{code: EDIT_VALUE_NOT_REPRESENTABLE, phase: edit, logical_path: "$.name", source_location: {line: 1, column: 7, offset: 6}}]}
+  - id: edit.refuses-ffff-before-the-style
+    kind: edit
+    polarity: negative
+    description: "the new value holds U+FFFF: refused for the value, before the style of a plain scalar is asked"
+    schema: {synthetic: {tree: doc}}
+    path: "$.name"
+    input_yaml: "name: alpha\ncount: 3\nenabled: true\n"
+    value: {string: "a\uFFFFb"}
+    codes_status: stable
+    expect: {errors: [{code: EDIT_VALUE_NOT_REPRESENTABLE, phase: edit, logical_path: "$.name", source_location: {line: 1, column: 7, offset: 6}}]}
+  - id: edit.refuses-a-noop-of-an-escaped-byte-order-mark
+    kind: edit
+    polarity: negative
+    description: "the position already holds the value, written as an escape: refused for the value all the same, as for a control character"
+    schema: {synthetic: {tree: doc}}
+    path: "$.name"
+    input_yaml: "name: \"a\\uFEFFb\"\ncount: 3\n"
+    value: {string: "a\uFEFFb"}
     codes_status: stable
     expect: {errors: [{code: EDIT_VALUE_NOT_REPRESENTABLE, phase: edit, logical_path: "$.name", source_location: {line: 1, column: 7, offset: 6}}]}
   - id: edit.refuses-a-string-for-an-integer

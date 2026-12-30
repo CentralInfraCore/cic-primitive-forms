@@ -215,7 +215,7 @@ is named by the caller, never by the document, and is `config_surface`, the auth
   position by a typed value (a string, an integer, a boolean or null; a scalar `Node`) and leaves every other byte alone; it returns the text, the new span and whether
   anything changed, or a refusal and no text. The order is parse, validate (an expanded Access wrapper is read as its `value`; the violations are returned as they are),
   the path operations, then the `edit` phase in the fixed order of ADR 0012: the refusals of the span (`EDIT_NOT_A_SCALAR`, `EDIT_NO_SOURCE_VALUE`,
-  `EDIT_BLOCK_SCALAR`, `EDIT_FLOW_CONTEXT`, `EDIT_MULTILINE_SCALAR`), `EDIT_VALUE_NOT_REPRESENTABLE` (a string with a control character, a line or paragraph separator;
+  `EDIT_BLOCK_SCALAR`, `EDIT_FLOW_CONTEXT`, `EDIT_MULTILINE_SCALAR`), `EDIT_VALUE_NOT_REPRESENTABLE` (a string with a control character, a line or paragraph separator, U+FEFF, U+FFFE or U+FFFF;
   reading is wider than writing), `EDIT_TYPE_MISMATCH` (the kind of the value is not the scalar type of the position; null only where it is nullable; a collection is no scalar),
   `EDIT_STYLE_CONFLICT` (the style of the token cannot carry the value; there is no requoting). The value is written in the **canonical spelling** in the style the scalar
   has (decimal integers, `true`/`false`, `null`; a single-quoted `'` is doubled, a double-quoted `\` and `"` are escaped; a plain string must be plain-safe: not empty, no
@@ -223,7 +223,7 @@ is named by the caller, never by the document, and is `config_surface`, the auth
   its token byte for byte. On every call, after the text is built: the bytes outside the span are the original's, the result parses and validates (`EDIT_INVALID_RESULT`
   otherwise, for example two list elements that now share one identity), and it is the old tree with that one scalar replaced (`EDIT_SPAN_MISMATCH`, an internal assertion).
   `edit_parsed` is the case of a document supplied as a parsed value: after the document and the path are accepted, `EDIT_NO_SOURCE_TEXT`. No `Node`, `Provenance` or earlier
-  result changes. Proved by the 44 `edit` vectors in both languages (written before the code, compared as bytes), the edge cases a vector cannot reach (null, the styles at their
+  result changes. Proved by the 49 `edit` vectors in both languages (written before the code, compared as bytes), the edge cases a vector cannot reach (null, the styles at their
   edges, the plain-safe rule, the earlier phases, the parsed value), a property over generated documents (the untouched bytes, the re-parse, the no-op, the commutation of
   independent edits, edit and back), a fuzz target with a canary in each language, and 24 seeded defects. Step E4 adds the proof from outside (`docs/P3B-SOURCE-PRESERVING-EDIT.md`
   section 12): a Rust-against-Go differential of the six guarantees on 3000 generated inputs (`tools/parity/gen_edit.py`, the `parity_edit_dump` tests, `compare_edit.py`) with a
@@ -380,7 +380,7 @@ case of the corpus (479), assert that each is either run or listed here, and com
 | diff | `diff` 62, `diff_stability` 4 | 66 | **run**, both languages (P4 steps D1-D3, ADR 0008): the canonical bytes of the result, or the one error with its phase, path and operand; the vectors were hand-derived in P0, before the code, and both runners passed them at the first run of working code |
 | edit | `source_span` | 28 | **run**, both languages (P3b step E2, ADR 0012): the byte span and the style of a position's scalar, or the refusal with its code, phase, position and logical path; the vectors were written by hand in step E1, before the code |
 | patch | `patch` | 60 | **run**, both languages (P4 step P4-2, ADR 0013): the patched text compared as bytes with the replaced scalars and the spans before and after, or the one error with its code, phase, position and logical path and no text; the vectors were written by hand in P4-1 before any code and passed at the first run of working code |
-| edit | `edit` | 44 | **run**, both languages (P3b step E3, ADR 0012): the edited text compared as bytes (or the refusal with its code, phase, position and logical path), and the span of the scalar before and after (`span_before`, `span_after`; `path_after` where the edit changes the address of the scalar) |
+| edit | `edit` | 49 | **run**, both languages (P3b step E3, ADR 0012): the edited text compared as bytes (or the refusal with its code, phase, position and logical path), and the span of the scalar before and after (`span_before`, `span_after`; `path_after` where the edit changes the address of the scalar) |
 | grammar | `grammar_manifest` | 9 | not run by these runners (checked by `make corpus` and `tools/grammar_identity.py`) |
 
 A runner asserts the number it ran (31, 29, 21), so a vector that stops being run is a failure, and a green run cannot

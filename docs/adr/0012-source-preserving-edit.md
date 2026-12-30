@@ -51,7 +51,7 @@ stops the edit). Like `parse`, it reports **one** error, the first failing condi
 | 4 | `EDIT_BLOCK_SCALAR` | the scalar is a block scalar (`\|`, `>`) | `value` |
 | 5 | `EDIT_FLOW_CONTEXT` | the scalar is inside a flow collection | `value` |
 | 6 | `EDIT_MULTILINE_SCALAR` | the scalar continues on more than one line | `value` |
-| 7 | `EDIT_VALUE_NOT_REPRESENTABLE` | the new value holds a line break or a control character, or is not valid UTF-8 | `value` |
+| 7 | `EDIT_VALUE_NOT_REPRESENTABLE` | the new value holds a line break, a control character, U+2028, U+2029, U+FEFF, U+FFFE or U+FFFF (see "Amendment"), or is not valid UTF-8 | `value` |
 | 8 | `EDIT_TYPE_MISMATCH` | the new value is not the kind the position has, or the schema does not allow it | `value` |
 | 9 | `EDIT_STYLE_CONFLICT` | the scalar's style cannot carry the new value | `value` |
 | 10 | `EDIT_SPAN_MISMATCH` | the read-back of the span disagrees with the parser (a defect, reported and not repaired) | `value` |
@@ -86,6 +86,14 @@ value, editing `null`) are taken at acceptance and recorded below.
 * ADR 0007 is amended in one place (the phase list and the sentence about editing); ADR 0005 in one place (the `edit` kind). No existing code changes its answer.
 * A scanner defect cannot damage a document: the read-back and the six guarantees turn it into a refusal.
 * The first unit is deliberately narrow; what it refuses it refuses with a code and a vector.
+
+## Amendment: characters the parser does not read literally
+
+Nightly run 52703347926: a new value with U+FEFF was accepted, written literally, and then refused by the check of guarantee 3 (`EDIT_INVALID_RESULT`, or `EDIT_STYLE_CONFLICT` in a plain
+scalar). A sweep of every Unicode scalar value through the Go edit, in the three styles, found the same for U+FFFE and U+FFFF and for no other. None of the three is a control character, and the
+parser reads none of them literally inside a text. A new value that holds one is now `EDIT_VALUE_NOT_REPRESENTABLE`, as for U+2028 and U+2029; the set is the one the canonical writer only writes
+escaped. Reading is unchanged: an escaped `\uFEFF` in an existing double-quoted token is read and can be replaced. One answer changes besides the two refusals: editing a position to the value it
+already has is refused too when that value holds one of the three (before, it returned the original text), as it already is for a control character.
 
 ## Acceptance record
 

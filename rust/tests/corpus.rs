@@ -1822,7 +1822,7 @@ fn edit_cases_match_the_corpus() {
             assert_eq!(after, res.span, "{id}: the span of the result");
         }
     }
-    assert_eq!(ran, 44, "the 44 edit cases of corpus/edit");
+    assert_eq!(ran, 49, "the 49 edit cases of corpus/edit");
 }
 
 // ---------------------------------------------------------------------------

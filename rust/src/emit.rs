@@ -146,7 +146,7 @@ fn plain_safe(s: &str) -> bool {
 
 /// Whether `c` is U+2028, U+2029, the byte order mark, or U+FFFE or U+FFFF, which `quoted` writes as `\u` escapes although they are not control characters.
 /// The last two are not characters a YAML reader accepts literally (its range ends at U+FFFD), but it reads their `\u` escapes.
-fn is_line_or_bom(c: char) -> bool {
+pub(crate) fn is_line_or_bom(c: char) -> bool {
     ['\u{2028}', '\u{2029}', '\u{FEFF}', '\u{FFFE}', '\u{FFFF}'].contains(&c)
 }
 

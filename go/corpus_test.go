@@ -1492,7 +1492,7 @@ func TestEditCasesMatchTheCorpus(t *testing.T) {
 			}
 		}
 	}
-	if ran != 44 {
-		t.Fatalf("the 44 edit cases of corpus/edit, ran %d", ran)
+	if ran != 49 {
+		t.Fatalf("the 49 edit cases of corpus/edit, ran %d", ran)
 	}
 }

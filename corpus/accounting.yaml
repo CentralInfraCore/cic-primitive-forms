@@ -11,7 +11,7 @@ kinds:
   conformance/validate: {not_run: 16}
   diff/diff: {run: 62}
   diff/diff_stability: {run: 4}
-  edit/edit: {run: 44}
+  edit/edit: {run: 49}
   edit/source_span: {run: 28}
   grammar/grammar_manifest: {not_run: 9}
   inherit/equality: {run: 1}

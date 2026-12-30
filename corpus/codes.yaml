@@ -215,7 +215,7 @@ codes:
   EDIT_VALUE_NOT_REPRESENTABLE:
     status: stable
     phases: {edit: value}
-    meaning: The new value holds a line break or a control character, or is not valid UTF-8; the first unit writes none of them.
+    meaning: The new value holds a line break, a control character, U+2028, U+2029, U+FEFF, U+FFFE or U+FFFF, or is not valid UTF-8; the first unit writes none of them.
     trigger: The new value contains such a character.
   EDIT_TYPE_MISMATCH:
     status: stable

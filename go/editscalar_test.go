@@ -5,6 +5,7 @@ package forms_test
 
 import (
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
@@ -140,6 +141,44 @@ func TestEditScalarTheKindsOfTheValue(t *testing.T) {
 	}
 	if _, err := forms.EditScalar("n: a\n", root, "$.n", keySet, str("a\xffb")); editWire(t, err).code != "EDIT_VALUE_NOT_REPRESENTABLE" {
 		t.Errorf("invalid UTF-8")
+	}
+}
+
+// U+FEFF, U+FFFE and U+FFFF are no control characters, but the parser reads none of them literally inside a text, so no style can carry them as a new
+// value (nightly run 52703347926: the edit accepted them and its own check of the result refused the text).
+func TestEditScalarRefusesACharacterTheParserDoesNotReadBack(t *testing.T) {
+	root := nullableRoot()
+	for _, r := range []rune{0xFEFF, 0xFFFE, 0xFFFF} {
+		for _, text := range []string{"n: a\n", "n: 'a'\n", "n: '-'\n", "n: \"a\"\n"} {
+			for _, v := range []string{string(r), "minimal" + string(r) + "x", "a" + string(r), string(r) + "b"} {
+				_, err := forms.EditScalar(text, root, "$.n", keySet, str(v))
+				if w := editWire(t, err); w.code != "EDIT_VALUE_NOT_REPRESENTABLE" {
+					t.Errorf("%q <- %q: %v", text, v, w)
+				}
+			}
+		}
+	}
+}
+
+// The control of the no-op: a token that already holds such a character, as an escape, is read and can be replaced, but editing it to the value it holds is
+// refused like every other write of that value. A position that holds a value without one is still a no-op.
+func TestEditScalarNoOpOfAnEscapedCharacter(t *testing.T) {
+	root := nullableRoot()
+	for _, r := range []rune{0xFEFF, 0xFFFE, 0xFFFF} {
+		text := fmt.Sprintf("n: \"a\\u%04Xb\"\n", r)
+		_, err := forms.EditScalar(text, root, "$.n", keySet, str("a"+string(r)+"b"))
+		if w := editWire(t, err); w.code != "EDIT_VALUE_NOT_REPRESENTABLE" {
+			t.Errorf("%q: %v", text, w)
+		}
+		got, err := forms.EditScalar(text, root, "$.n", keySet, str("x"))
+		if err != nil || got.Text != "n: \"x\"\n" || !got.Changed {
+			t.Errorf("%q replaced: %+v %v", text, got, err)
+		}
+	}
+	text := "n: \"a\\u0062\"\n" // an escape that spells an ordinary character
+	got, err := forms.EditScalar(text, root, "$.n", keySet, str("ab"))
+	if err != nil || got.Text != text || got.Changed {
+		t.Errorf("no-op: %+v %v", got, err)
 	}
 }
 
