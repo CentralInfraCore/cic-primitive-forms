@@ -4,8 +4,8 @@ package forms_test
 // plain-safe rule, a document that does not validate, the parsed value without text. The Rust peer is rust/tests/editscalar.rs.
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"testing"
