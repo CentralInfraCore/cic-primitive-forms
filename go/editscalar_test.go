@@ -4,6 +4,7 @@ package forms_test
 // plain-safe rule, a document that does not validate, the parsed value without text. The Rust peer is rust/tests/editscalar.rs.
 
 import (
+	"fmt"
 	"errors"
 	"math"
 	"strings"
@@ -156,6 +157,28 @@ func TestEditScalarRefusesACharacterTheParserDoesNotReadBack(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// The control of the no-op: a token that already holds such a character, as an escape, is read and can be replaced, but editing it to the value it holds is
+// refused like every other write of that value. A position that holds a value without one is still a no-op.
+func TestEditScalarNoOpOfAnEscapedCharacter(t *testing.T) {
+	root := nullableRoot()
+	for _, r := range []rune{0xFEFF, 0xFFFE, 0xFFFF} {
+		text := fmt.Sprintf("n: \"a\\u%04Xb\"\n", r)
+		_, err := forms.EditScalar(text, root, "$.n", keySet, str("a"+string(r)+"b"))
+		if w := editWire(t, err); w.code != "EDIT_VALUE_NOT_REPRESENTABLE" {
+			t.Errorf("%q: %v", text, w)
+		}
+		got, err := forms.EditScalar(text, root, "$.n", keySet, str("x"))
+		if err != nil || got.Text != "n: \"x\"\n" || !got.Changed {
+			t.Errorf("%q replaced: %+v %v", text, got, err)
+		}
+	}
+	text := "n: \"a\\u0062\"\n" // an escape that spells an ordinary character
+	got, err := forms.EditScalar(text, root, "$.n", keySet, str("ab"))
+	if err != nil || got.Text != text || got.Changed {
+		t.Errorf("no-op: %+v %v", got, err)
 	}
 }
 

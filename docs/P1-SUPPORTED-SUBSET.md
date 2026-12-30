@@ -223,7 +223,7 @@ is named by the caller, never by the document, and is `config_surface`, the auth
   its token byte for byte. On every call, after the text is built: the bytes outside the span are the original's, the result parses and validates (`EDIT_INVALID_RESULT`
   otherwise, for example two list elements that now share one identity), and it is the old tree with that one scalar replaced (`EDIT_SPAN_MISMATCH`, an internal assertion).
   `edit_parsed` is the case of a document supplied as a parsed value: after the document and the path are accepted, `EDIT_NO_SOURCE_TEXT`. No `Node`, `Provenance` or earlier
-  result changes. Proved by the 47 `edit` vectors in both languages (written before the code, compared as bytes), the edge cases a vector cannot reach (null, the styles at their
+  result changes. Proved by the 49 `edit` vectors in both languages (written before the code, compared as bytes), the edge cases a vector cannot reach (null, the styles at their
   edges, the plain-safe rule, the earlier phases, the parsed value), a property over generated documents (the untouched bytes, the re-parse, the no-op, the commutation of
   independent edits, edit and back), a fuzz target with a canary in each language, and 24 seeded defects. Step E4 adds the proof from outside (`docs/P3B-SOURCE-PRESERVING-EDIT.md`
   section 12): a Rust-against-Go differential of the six guarantees on 3000 generated inputs (`tools/parity/gen_edit.py`, the `parity_edit_dump` tests, `compare_edit.py`) with a
@@ -380,7 +380,7 @@ case of the corpus (479), assert that each is either run or listed here, and com
 | diff | `diff` 62, `diff_stability` 4 | 66 | **run**, both languages (P4 steps D1-D3, ADR 0008): the canonical bytes of the result, or the one error with its phase, path and operand; the vectors were hand-derived in P0, before the code, and both runners passed them at the first run of working code |
 | edit | `source_span` | 28 | **run**, both languages (P3b step E2, ADR 0012): the byte span and the style of a position's scalar, or the refusal with its code, phase, position and logical path; the vectors were written by hand in step E1, before the code |
 | patch | `patch` | 60 | **run**, both languages (P4 step P4-2, ADR 0013): the patched text compared as bytes with the replaced scalars and the spans before and after, or the one error with its code, phase, position and logical path and no text; the vectors were written by hand in P4-1 before any code and passed at the first run of working code |
-| edit | `edit` | 47 | **run**, both languages (P3b step E3, ADR 0012): the edited text compared as bytes (or the refusal with its code, phase, position and logical path), and the span of the scalar before and after (`span_before`, `span_after`; `path_after` where the edit changes the address of the scalar) |
+| edit | `edit` | 49 | **run**, both languages (P3b step E3, ADR 0012): the edited text compared as bytes (or the refusal with its code, phase, position and logical path), and the span of the scalar before and after (`span_before`, `span_after`; `path_after` where the edit changes the address of the scalar) |
 | grammar | `grammar_manifest` | 9 | not run by these runners (checked by `make corpus` and `tools/grammar_identity.py`) |
 
 A runner asserts the number it ran (31, 29, 21), so a vector that stops being run is a failure, and a green run cannot

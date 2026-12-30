@@ -213,6 +213,26 @@ fn edit_scalar_refuses_a_character_the_parser_does_not_read_back() {
     }
 }
 
+/// The control of the no-op: a token that already holds such a character, as an escape, is read and can be replaced, but editing it to the value it holds
+/// is refused like every other write of that value. A position that holds a value without one is still a no-op.
+#[test]
+fn edit_scalar_no_op_of_an_escaped_character() {
+    for c in [0xfeff_u32, 0xfffe, 0xffff] {
+        let text = format!("n: \"a\\u{c:04X}b\"\n");
+        let held = format!("a{}b", char::from_u32(c).expect("a char"));
+        assert_eq!(
+            refusal(edit(&text, "$.n", &st(&held))).0,
+            "EDIT_VALUE_NOT_REPRESENTABLE",
+            "{text:?}"
+        );
+        let got = edit_scalar(&text, &root(), "$.n", &a(), &st("x")).expect("replaced");
+        assert_eq!((got.text.as_str(), got.changed), ("n: \"x\"\n", true));
+    }
+    let text = "n: \"a\\u0062\"\n"; // an escape that spells an ordinary character
+    let got = edit_scalar(text, &root(), "$.n", &a(), &st("ab")).expect("no-op");
+    assert_eq!((got.text.as_str(), got.changed), (text, false));
+}
+
 #[test]
 fn edit_scalar_refuses_what_earlier_phases_refuse() {
     // a document that does not validate: the violations of the validate phase, as they are
