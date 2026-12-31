@@ -77,6 +77,10 @@ which ran it twice for one commit. It reports a failed or cancelled decision, `p
 the incident becomes an issue the pushed branch is deleted. The Rust toolchain of the whole gate is one pinned version
 (`RUST_TOOLCHAIN` in `p1.yml`), raised on purpose.
 
+**Fixed 2026-12-22:** the decision read only the first page of a run's jobs (100), and the nightly has 123: `p1 / quality` is on the
+second page, so the last FULL was never found and the FULL ran every night on the same commit (`3656153` from 2026-12-13 on, about
+1000 job-minutes a night). `tools/nightly_last_full.py` reads every page now, and a failed `gh` call reports gh's own error.
+
 * A scheduled workflow, every day at **02:00 Europe/Budapest**. GitHub cron is UTC only, so it is set to 01:00 UTC for winter time
   (CET) and needs one change at the start of summer time (CEST, 00:00 UTC), unless the workflow itself checks the local hour.
 * It first checks whether `main` has commits in the last **48 hours** (two days, not one: a scheduled run can start late by an unknown amount, so the window must not depend on the hour it started); without development it ends green and says so. A manual run can force it.
