@@ -77,8 +77,15 @@ which ran it twice for one commit. It reports a failed or cancelled decision, `p
 the incident becomes an issue the pushed branch is deleted. The Rust toolchain of the whole gate is one pinned version
 (`RUST_TOOLCHAIN` in `p1.yml`), raised on purpose.
 
-* A scheduled workflow, every day at **02:00 Europe/Budapest**. GitHub cron is UTC only, so it is set to 01:00 UTC for winter time
-  (CET) and needs one change at the start of summer time (CEST, 00:00 UTC), unless the workflow itself checks the local hour.
+* A scheduled workflow, every day at **23:07 Europe/Budapest** (since 2026-12-22; it was 02:00). GitHub cron is UTC only, so it is set
+  to 22:07 UTC for winter time (CET) and needs one change at the start of summer time (CEST, 21:07 UTC), unless the workflow itself
+  checks the local hour. The minute is off the full hour because GitHub delays the scheduled runs of the full hour most: the 01:00
+  runs of December 2026 started between 05:47 and 07:10 UTC.
+* A **security job** runs every night, also without development, because a new advisory against a pinned dependency arrives without
+  a commit: `govulncheck` on `go/` and `cargo deny check advisories` on `rust/Cargo.lock`, against that day's databases, with pinned
+  tool versions and the Rust toolchain read from `p1.yml`. It covers what ships, not the helper modules under `tools/`. When only
+  this job fails, the report opens one issue (label `ci-nightly-security`) and comments on it on every further failing night; it
+  opens no incident pull request. A run started by hand from another branch does not report it.
 * It first checks whether `main` has commits in the last **48 hours** (two days, not one: a scheduled run can start late by an unknown amount, so the window must not depend on the hour it started); without development it ends green and says so. A manual run can force it.
 * It runs the full `p1` gate on `main` (every mutant, both languages), through a reusable workflow so that there is one definition of
   the gate.

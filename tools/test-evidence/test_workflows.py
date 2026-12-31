@@ -185,7 +185,7 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertEqual(sorted(triggers), ["push", "schedule", "workflow_dispatch"])
         self.assertEqual(triggers["push"]["paths"], [".github/workflows/p1.yml"])
         self.assertEqual(triggers["push"]["branches"], ["main"])
-        self.assertEqual([s["cron"] for s in triggers["schedule"]], ["0 1 * * *"])   # 02:00 CET; one change at summer time
+        self.assertEqual([s["cron"] for s in triggers["schedule"]], ["7 22 * * *"])   # 23:07 CET, off the full hour; one change at summer time
 
     def test_it_runs_the_same_gate_as_a_pull_request(self):
         jobs = self.nt["jobs"]
@@ -215,7 +215,8 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("if gh pr create", self.text)
         self.assertIn("gh issue create", self.text)
         self.assertIn("::warning::", self.text)
-        self.assertLess(self.text.index("gh pr create"), self.text.index("gh issue create"))
+        # the fallback is the LAST issue create: the first one belongs to the security report, which opens no pull request
+        self.assertLess(self.text.index("gh pr create"), self.text.rindex("gh issue create"))
         self.assertIn("RUN_ID", self.text.split("gh issue create")[0].split("issue.md")[0])
 
     def test_the_report_can_be_tested_by_hand_without_the_heavy_gate(self):
@@ -223,6 +224,45 @@ class NightlyWorkflowTests(unittest.TestCase):
         self.assertIn("report_test == 'true'", self.nt["jobs"]["report"]["if"])
         self.assertIn("run=false", self.text.split("REPORT_TEST\" = \"true\"")[1].split("exit 0")[0])   # the gate is skipped in a test
         self.assertIn("[TEST]", self.text)
+
+    def test_the_security_check_runs_every_night_without_the_decision(self):
+        sec = self.nt["jobs"]["security"]
+        self.assertNotIn("needs", sec)                      # not behind `changed`: an advisory arrives without a commit
+        self.assertNotIn("changed", sec.get("if", ""))
+        self.assertIn("report_test != 'true'", sec["if"])
+        self.assertEqual(sec["permissions"], {"contents": "read"})
+        steps = str(sec["steps"])
+        self.assertIn("golang.org/x/vuln/cmd/govulncheck@v", steps)
+        self.assertIn("cargo-deny@", steps)
+        self.assertIn("check advisories", steps)
+        self.assertIn("rust/Cargo.toml", steps)
+        self.assertIn("'working-directory': 'go'", steps)
+
+    def test_the_security_check_takes_the_toolchain_pinned_in_p1(self):
+        steps = str(self.nt["jobs"]["security"]["steps"])
+        self.assertIn(".github/workflows/p1.yml", steps)
+        self.assertNotIn("RUST_TOOLCHAIN", self.nt.get("env", {}))   # one pin (#94), read from p1.yml, not a second copy
+        p1, _ = load("p1.yml")
+        self.assertRegex(p1["env"]["RUST_TOOLCHAIN"], r"^\d+\.\d+\.\d+$")
+
+    def test_every_action_of_the_security_check_is_pinned_to_a_commit(self):
+        for step in self.nt["jobs"]["security"]["steps"]:
+            uses = step.get("uses", "")
+            if uses and not uses.startswith("./"):
+                self.assertRegex(uses, r"@[0-9a-f]{40}$", uses)
+
+    def test_a_security_failure_is_reported_from_main_once_not_every_night(self):
+        report = self.nt["jobs"]["report"]
+        self.assertIn("security", report["needs"])
+        self.assertIn("github.ref == 'refs/heads/main' && (needs.security.result == 'failure' || needs.security.result == 'cancelled')", report["if"])
+        script = report["steps"][-1]["run"]
+        sec = script.split('if [ "$REPORT_TEST" != "true" ] && [ "$gate_failed" = "false" ]')[1].split("\nfi\n")[0]
+        self.assertIn("gh issue list --label ci-nightly-security --state open", sec)
+        self.assertIn("gh issue comment", sec)
+        self.assertLess(sec.index("gh issue comment"), sec.index("gh issue create"))
+        self.assertIn("exit 0", sec)                                   # no incident branch or pull request for an advisory
+        self.assertNotIn("git push", sec)
+        self.assertLess(script.index("gate_failed"), script.index("git switch -c"))
 
     def test_no_event_text_reaches_a_shell_line(self):
         for job in self.nt["jobs"].values():
